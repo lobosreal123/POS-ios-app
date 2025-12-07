@@ -1,0 +1,193 @@
+import React from "react";
+import { View, Text, ScrollView, Pressable, Alert } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { usePOSStore } from "../state/posStore";
+import { RootStackParamList } from "../navigation/RootNavigator";
+import { format } from "date-fns";
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+type SaleDetailRouteProp = RouteProp<RootStackParamList, "SaleDetail">;
+
+export default function SaleDetailScreen() {
+  const navigation = useNavigation<NavigationProp>();
+  const route = useRoute<SaleDetailRouteProp>();
+  const { saleId } = route.params;
+
+  const sales = usePOSStore((s) => s.sales);
+  const deleteSale = usePOSStore((s) => s.deleteSale);
+  const getBuyerById = usePOSStore((s) => s.getBuyerById);
+
+  const sale = sales.find((s) => s.id === saleId);
+  const buyer = sale ? getBuyerById(sale.buyerId) : undefined;
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      "Delete Sale",
+      "Are you sure you want to delete this sale record? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            deleteSale(saleId);
+            navigation.goBack();
+          },
+        },
+      ]
+    );
+  };
+
+  if (!sale) {
+    return (
+      <View className="flex-1 bg-gray-50 items-center justify-center">
+        <Ionicons name="alert-circle-outline" size={48} color="#d1d5db" />
+        <Text className="text-gray-400 mt-3">Sale not found</Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      className="flex-1 bg-gray-50"
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 40 }}
+    >
+      {/* Device Card */}
+      <View className="mx-5 mt-5 bg-white rounded-2xl p-5 shadow-sm">
+        <View className="flex-row items-center mb-4">
+          <View className="w-14 h-14 bg-gray-100 rounded-2xl items-center justify-center">
+            <Ionicons name="phone-portrait" size={28} color="#374151" />
+          </View>
+          <View className="flex-1 ml-4">
+            <Text className="text-xl font-bold text-gray-900">{sale.deviceModel}</Text>
+            <Text className="text-gray-500 mt-0.5">
+              {sale.storage} • {sale.color}
+            </Text>
+          </View>
+        </View>
+
+        <View
+          className={`self-start px-3 py-1.5 rounded-lg ${
+            sale.condition === "New"
+              ? "bg-green-100"
+              : sale.condition === "Refurbished"
+              ? "bg-blue-100"
+              : "bg-orange-100"
+          }`}
+        >
+          <Text
+            className={`font-semibold ${
+              sale.condition === "New"
+                ? "text-green-700"
+                : sale.condition === "Refurbished"
+                ? "text-blue-700"
+                : "text-orange-700"
+            }`}
+          >
+            {sale.condition}
+          </Text>
+        </View>
+
+        <View className="mt-5 pt-5 border-t border-gray-100">
+          <Text className="text-gray-500 text-sm">Sale Price</Text>
+          <Text className="text-3xl font-bold text-gray-900 mt-1">
+            {formatCurrency(sale.price)}
+          </Text>
+        </View>
+      </View>
+
+      {/* IMEI Info */}
+      <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
+        <Text className="text-lg font-bold text-gray-900 mb-4">Device Identifiers</Text>
+
+        <View className="mb-4">
+          <Text className="text-gray-500 text-sm">IMEI 1</Text>
+          <Text className="text-gray-900 font-mono text-lg mt-1">{sale.imei}</Text>
+        </View>
+
+        {sale.imei2 && (
+          <View className="mb-4">
+            <Text className="text-gray-500 text-sm">IMEI 2</Text>
+            <Text className="text-gray-900 font-mono text-lg mt-1">{sale.imei2}</Text>
+          </View>
+        )}
+
+        {sale.serialNumber && (
+          <View>
+            <Text className="text-gray-500 text-sm">Serial Number</Text>
+            <Text className="text-gray-900 font-mono text-lg mt-1">{sale.serialNumber}</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Sale Date & Time */}
+      <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
+        <Text className="text-lg font-bold text-gray-900 mb-4">Sale Information</Text>
+
+        <View className="flex-row mb-3">
+          <View className="flex-1">
+            <Text className="text-gray-500 text-sm">Date</Text>
+            <Text className="text-gray-900 font-medium mt-1">
+              {format(new Date(sale.saleDate), "MMMM d, yyyy")}
+            </Text>
+          </View>
+          <View className="flex-1">
+            <Text className="text-gray-500 text-sm">Time</Text>
+            <Text className="text-gray-900 font-medium mt-1">
+              {sale.saleTime.slice(0, 5)}
+            </Text>
+          </View>
+        </View>
+
+        {sale.notes && (
+          <View className="mt-3 pt-3 border-t border-gray-100">
+            <Text className="text-gray-500 text-sm">Notes</Text>
+            <Text className="text-gray-900 mt-1">{sale.notes}</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Buyer Info */}
+      <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
+        <Text className="text-lg font-bold text-gray-900 mb-4">Customer</Text>
+
+        <Pressable
+          onPress={() => buyer && navigation.navigate("BuyerDetail", { buyerId: buyer.id })}
+          className="flex-row items-center active:opacity-70"
+        >
+          <View className="w-12 h-12 bg-blue-100 rounded-full items-center justify-center">
+            <Text className="text-blue-600 font-bold text-lg">
+              {sale.buyerName.charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <View className="flex-1 ml-3">
+            <Text className="text-gray-900 font-semibold">{sale.buyerName}</Text>
+            {buyer && <Text className="text-gray-500 text-sm mt-0.5">{buyer.phone}</Text>}
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#d1d5db" />
+        </Pressable>
+      </View>
+
+      {/* Delete Button */}
+      <View className="mx-5 mt-6">
+        <Pressable
+          onPress={handleDelete}
+          className="bg-red-50 rounded-2xl py-4 items-center active:opacity-80"
+        >
+          <Text className="text-red-600 font-semibold">Delete Sale Record</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+}
