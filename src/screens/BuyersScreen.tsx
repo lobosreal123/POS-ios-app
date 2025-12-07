@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from "react";
 import { View, Text, TextInput, Pressable, FlatList } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -11,7 +10,6 @@ import { format } from "date-fns";
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function BuyersScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const buyers = usePOSStore((s) => s.buyers);
   const sales = usePOSStore((s) => s.sales);
@@ -47,9 +45,9 @@ export default function BuyersScreen() {
   };
 
   return (
-    <View className="flex-1 bg-gray-50" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-gray-50">
       {/* Header */}
-      <View className="px-5 pt-4 pb-3 flex-row items-center justify-between">
+      <View className="px-5 pt-12 pb-3 flex-row items-center justify-between">
         <View>
           <Text className="text-3xl font-bold text-gray-900">Customers</Text>
           <Text className="text-base text-gray-500 mt-1">
