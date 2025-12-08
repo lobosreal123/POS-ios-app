@@ -150,20 +150,50 @@ export default function SalesScreen() {
                             </Text>
                           )}
 
-                          {/* Show all devices with IMEI */}
+                          {/* Show all devices with full IMEI */}
                           {hasMultipleDevices ? (
                             <View className="mt-2">
                               {deviceItems.map((device, idx) => (
-                                <Text key={idx} className="text-gray-400 text-xs mt-0.5">
-                                  {idx + 1}. {device.name}
-                                  {device.details?.imei && ` • IMEI: ${device.details.imei.slice(0, 8)}...`}
-                                </Text>
+                                <View key={idx} className="bg-gray-50 rounded p-2 mb-1.5">
+                                  <Text className="text-gray-700 text-xs font-semibold">
+                                    {idx + 1}. {device.name}
+                                  </Text>
+                                  {device.details?.imei && (
+                                    <Text className="text-gray-600 text-xs font-mono mt-0.5">
+                                      IMEI: {device.details.imei}
+                                    </Text>
+                                  )}
+                                  {device.details?.imei2 && (
+                                    <Text className="text-gray-600 text-xs font-mono">
+                                      IMEI2: {device.details.imei2}
+                                    </Text>
+                                  )}
+                                  {device.details?.serialNumber && (
+                                    <Text className="text-gray-600 text-xs font-mono">
+                                      Serial: {device.details.serialNumber}
+                                    </Text>
+                                  )}
+                                </View>
                               ))}
                             </View>
                           ) : (
-                            <Text className="text-gray-400 text-xs mt-0.5">
-                              IMEI: {sale.imei.slice(0, 10)}...
-                            </Text>
+                            <View className="mt-2 bg-gray-50 rounded p-2">
+                              {sale.imei && (
+                                <Text className="text-gray-600 text-xs font-mono mb-0.5">
+                                  IMEI: {sale.imei}
+                                </Text>
+                              )}
+                              {sale.imei2 && (
+                                <Text className="text-gray-600 text-xs font-mono mb-0.5">
+                                  IMEI2: {sale.imei2}
+                                </Text>
+                              )}
+                              {sale.serialNumber && (
+                                <Text className="text-gray-600 text-xs font-mono">
+                                  Serial: {sale.serialNumber}
+                                </Text>
+                              )}
+                            </View>
                           )}
                         </View>
                         <View className="items-end ml-2">

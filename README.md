@@ -6,6 +6,22 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
 
 ### December 2025 - Latest Release
 
+**Improved IMEI Display in Sales History** 🔍
+- IMEI is now the primary device identifier
+- Sales History shows full IMEI numbers (not truncated)
+- Multi-device sales display all IMEIs in organized cards
+- Shows IMEI, IMEI2, and Serial Number where applicable
+- Better visual grouping with gray background cards
+- Makes searching by IMEI easier and more accurate
+
+**Seamless Cashier Session** 🔄
+- Back button no longer requires re-login
+- Pressing back button minimizes POS and returns to home
+- Cashier session persists when using back button
+- Only requires login again if explicitly logging out
+- If cashier is already logged in, skip login screen automatically
+- Perfect for quick breaks without losing session
+
 **Currency Integration Complete** 💱
 - USD and Ghanaian Cedi (₵) formatting applied across entire app
 - Consistent currency display in all screens
@@ -20,13 +36,6 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
 - Shows "Qty: X" in blue badge for easy visibility
 - All IMEIs clearly visible in organized format
 - Better visual hierarchy of device information
-
-**Minimize Cashier Page** 🔄
-- New back button in CashierPOSScreen header
-- Close the cashier without logging out
-- Return to home/dashboard seamlessly
-- Cashier remains logged in for next use
-- Two header buttons: minimize (back) and logout
 
 **Multi-Currency Support** 🌍
 - Choose between USD ($) and Ghanaian Cedi (₵)

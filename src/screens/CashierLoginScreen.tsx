@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -23,6 +23,14 @@ export default function CashierLoginScreen() {
 
   const verifyCashier = usePOSStore((s) => s.verifyCashier);
   const setCurrentCashier = usePOSStore((s) => s.setCurrentCashier);
+  const currentCashier = usePOSStore((s) => s.currentCashier);
+
+  // If cashier is already logged in, go directly to POS
+  useEffect(() => {
+    if (currentCashier) {
+      navigation.navigate("CashierPOS");
+    }
+  }, [currentCashier, navigation]);
 
   const showErrorModal = (message: string) => {
     setErrorMessage(message);
