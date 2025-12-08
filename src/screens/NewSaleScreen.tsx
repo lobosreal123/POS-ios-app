@@ -76,20 +76,20 @@ export default function NewSaleScreen() {
     return buyers.filter(
       (b) =>
         b.name.toLowerCase().includes(search) ||
-        b.phone.includes(search)
+        (b.phone && b.phone.includes(search))
     );
   }, [buyers, buyerSearch]);
 
   const handleCreateBuyer = () => {
-    if (!newBuyerName.trim() || !newBuyerPhone.trim()) {
-      Alert.alert("Required Fields", "Please enter buyer name and phone number");
+    if (!newBuyerName.trim()) {
+      Alert.alert("Required Field", "Please enter buyer name");
       return;
     }
 
     const newBuyer: Buyer = {
       id: uuidv4(),
       name: newBuyerName.trim(),
-      phone: newBuyerPhone.trim(),
+      phone: newBuyerPhone.trim() || undefined,
       email: newBuyerEmail.trim() || undefined,
       address: newBuyerAddress.trim() || undefined,
       createdAt: new Date().toISOString(),

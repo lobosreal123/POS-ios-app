@@ -280,6 +280,7 @@ export const usePOSStore = create<POSState>()(
         accessories: state.accessories,
         cashiers: state.cashiers,
         adminPassword: state.adminPassword,
+        currentCashier: state.currentCashier,
       }),
     }
   )

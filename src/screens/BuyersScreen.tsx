@@ -21,7 +21,7 @@ export default function BuyersScreen() {
     return buyers.filter(
       (b) =>
         b.name.toLowerCase().includes(query) ||
-        b.phone.includes(query) ||
+        (b.phone && b.phone.includes(query)) ||
         (b.email && b.email.toLowerCase().includes(query))
     );
   }, [buyers, searchQuery]);

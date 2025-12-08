@@ -28,15 +28,11 @@ export default function AddBuyerScreen() {
       Alert.alert("Required Field", "Please enter customer name");
       return;
     }
-    if (!phone.trim()) {
-      Alert.alert("Required Field", "Please enter phone number");
-      return;
-    }
 
     const newBuyer: Buyer = {
       id: uuidv4(),
       name: name.trim(),
-      phone: phone.trim(),
+      phone: phone.trim() || undefined,
       email: email.trim() || undefined,
       address: address.trim() || undefined,
       createdAt: new Date().toISOString(),

@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, ScrollView, Pressable, Alert } from "react-native";
+import React, { useState } from "react";
+import { View, Text, ScrollView, Pressable, Alert, TextInput, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -18,6 +18,10 @@ export default function SaleDetailScreen() {
   const sales = usePOSStore((s) => s.sales);
   const deleteSale = usePOSStore((s) => s.deleteSale);
   const getBuyerById = usePOSStore((s) => s.getBuyerById);
+  const verifyAdminPassword = usePOSStore((s) => s.verifyAdminPassword);
+
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [adminPassword, setAdminPassword] = useState("");
 
   const sale = sales.find((s) => s.id === saleId);
   const buyer = sale ? getBuyerById(sale.buyerId) : undefined;
@@ -33,19 +37,30 @@ export default function SaleDetailScreen() {
   const handleDelete = () => {
     Alert.alert(
       "Delete Sale",
-      "Are you sure you want to delete this sale record? This action cannot be undone.",
+      "Are you sure you want to delete this sale record? Admin password required.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Delete",
+          text: "Continue",
           style: "destructive",
           onPress: () => {
-            deleteSale(saleId);
-            navigation.goBack();
+            setShowPasswordModal(true);
           },
         },
       ]
     );
+  };
+
+  const handleConfirmDelete = () => {
+    if (!verifyAdminPassword(adminPassword)) {
+      Alert.alert("Error", "Incorrect admin password");
+      return;
+    }
+
+    deleteSale(saleId);
+    setShowPasswordModal(false);
+    setAdminPassword("");
+    navigation.goBack();
   };
 
   if (!sale) {
@@ -58,11 +73,12 @@ export default function SaleDetailScreen() {
   }
 
   return (
-    <ScrollView
-      className="flex-1 bg-gray-50"
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: 40 }}
-    >
+    <>
+      <ScrollView
+        className="flex-1 bg-gray-50"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
+      >
       {/* Device Card */}
       <View className="mx-5 mt-5 bg-white rounded-2xl p-5 shadow-sm">
         <View className="flex-row items-center mb-4">
@@ -189,5 +205,56 @@ export default function SaleDetailScreen() {
         </Pressable>
       </View>
     </ScrollView>
+
+    {/* Admin Password Modal */}
+    <Modal
+      visible={showPasswordModal}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setShowPasswordModal(false)}
+    >
+      <View className="flex-1 bg-black/50 justify-center items-center px-6">
+        <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+          <View className="w-14 h-14 bg-red-100 rounded-full items-center justify-center self-center mb-4">
+            <Ionicons name="lock-closed" size={28} color="#dc2626" />
+          </View>
+          <Text className="text-xl font-bold text-gray-900 text-center mb-2">
+            Admin Password Required
+          </Text>
+          <Text className="text-gray-600 text-center mb-6">
+            Enter admin password to delete this sale record
+          </Text>
+
+          <TextInput
+            value={adminPassword}
+            onChangeText={setAdminPassword}
+            placeholder="Enter admin password"
+            secureTextEntry
+            className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 mb-4"
+            placeholderTextColor="#9ca3af"
+            autoFocus
+          />
+
+          <View className="flex-row gap-3">
+            <Pressable
+              onPress={() => {
+                setShowPasswordModal(false);
+                setAdminPassword("");
+              }}
+              className="flex-1 bg-gray-100 rounded-xl py-3.5 items-center active:opacity-80"
+            >
+              <Text className="text-gray-700 font-bold text-base">Cancel</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleConfirmDelete}
+              className="flex-1 bg-red-600 rounded-xl py-3.5 items-center active:opacity-80"
+            >
+              <Text className="text-white font-bold text-base">Delete</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+    </>
   );
 }

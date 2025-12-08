@@ -4,6 +4,39 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
 
 ## Latest Updates
 
+### December 2025 - Cashier System Enhancements
+
+**Unpaid Orders Management**
+- Unpaid orders section now visible directly in Cashier POS screen
+- Quick "Complete Payment" button for each unpaid order
+- Dedicated payment modal to add payments to unpaid orders
+- Real-time calculation of remaining balance
+- Shows previously paid amount + new payments
+
+**Simplified Requirements**
+- Customer phone number is now optional (only name required)
+- IMEI requirements streamlined:
+  - iPhones: Only IMEI1 required (15 digits)
+  - iPads: Only Serial Number required
+  - Other devices: IMEI1 or Serial Number
+- IMEI2 is optional for dual SIM devices
+
+**Enhanced Security**
+- Admin password now required to delete sale records
+- Protected deletion with confirmation modal
+- Prevents accidental or unauthorized deletions
+
+**Session Management**
+- Cashier login now persists across app sessions
+- No need to log in again after completing sales
+- Only logs out when explicitly requested or app is closed
+- Improved user experience for busy cashiers
+
+**Better Validation**
+- IMEI validation happens before moving to payment page
+- Clear error messages indicating which device needs IMEI
+- Prevents incomplete sales from progressing
+
 ### Device Catalog
 - **iPhone 17 Lineup**: Added all iPhone 17 models (Pro Max, Pro, standard, Air)
 - **Latest Colors**: Desert Titanium, Midnight Black, Arctic Blue, Rose Gold, Natural Titanium
