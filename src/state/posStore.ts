@@ -53,6 +53,9 @@ interface POSState {
   getTodaysSales: () => Sale[];
   getTotalRevenue: () => number;
   getTodaysRevenue: () => number;
+
+  // Test Data
+  populateTestInventory: () => void;
 }
 
 export const usePOSStore = create<POSState>()(
@@ -196,6 +199,75 @@ export const usePOSStore = create<POSState>()(
         return get().sales
           .filter((s) => s.saleDate === today)
           .reduce((acc, s) => acc + (s.totalAmount || s.price), 0);
+      },
+
+      // Test Data
+      populateTestInventory: () => {
+        const { iPhoneModels } = require("../types/pos");
+        const conditions: Array<"New" | "Refurbished" | "Used"> = ["New", "Refurbished", "Used"];
+        const now = new Date().toISOString();
+        const testInventory: InventoryItem[] = [];
+
+        // Generate inventory for all iPhone models
+        iPhoneModels.forEach((template: { model: string; storageOptions: string[]; colorOptions: string[] }) => {
+          template.storageOptions.forEach((storage: string) => {
+            template.colorOptions.forEach((color: string) => {
+              conditions.forEach((condition) => {
+                // Price calculation based on model and storage
+                let basePrice = 500;
+                if (template.model.includes("17 Pro Max")) basePrice = 1200;
+                else if (template.model.includes("17 Pro")) basePrice = 1000;
+                else if (template.model.includes("17")) basePrice = 800;
+                else if (template.model.includes("16 Pro Max")) basePrice = 1100;
+                else if (template.model.includes("16 Pro")) basePrice = 900;
+                else if (template.model.includes("16")) basePrice = 700;
+                else if (template.model.includes("15 Pro Max")) basePrice = 1000;
+                else if (template.model.includes("15 Pro")) basePrice = 850;
+                else if (template.model.includes("15")) basePrice = 650;
+                else if (template.model.includes("14")) basePrice = 600;
+                else if (template.model.includes("13")) basePrice = 500;
+                else if (template.model.includes("SE")) basePrice = 400;
+
+                // Storage multiplier
+                if (storage === "2TB") basePrice += 400;
+                else if (storage === "1TB") basePrice += 300;
+                else if (storage === "512GB") basePrice += 200;
+                else if (storage === "256GB") basePrice += 100;
+
+                // Condition multiplier
+                if (condition === "Refurbished") basePrice *= 0.85;
+                else if (condition === "Used") basePrice *= 0.7;
+
+                testInventory.push({
+                  id: `${template.model}-${storage}-${color}-${condition}`.replace(/\s+/g, "-"),
+                  model: template.model,
+                  storage,
+                  color,
+                  condition,
+                  quantity: 10,
+                  price: Math.round(basePrice),
+                  lastUpdated: now,
+                });
+              });
+            });
+          });
+        });
+
+        // Add test accessories
+        const testAccessories: Accessory[] = [
+          { id: "acc-1", name: "iPhone Case - Clear", price: 25, quantity: 50, lastUpdated: now },
+          { id: "acc-2", name: "iPhone Case - Leather", price: 45, quantity: 30, lastUpdated: now },
+          { id: "acc-3", name: "20W USB-C Charger", price: 30, quantity: 40, lastUpdated: now },
+          { id: "acc-4", name: "Lightning Cable", price: 15, quantity: 60, lastUpdated: now },
+          { id: "acc-5", name: "USB-C Cable", price: 20, quantity: 50, lastUpdated: now },
+          { id: "acc-6", name: "Screen Protector", price: 10, quantity: 100, lastUpdated: now },
+          { id: "acc-7", name: "MagSafe Charger", price: 40, quantity: 25, lastUpdated: now },
+          { id: "acc-8", name: "AirPods Pro", price: 200, quantity: 20, lastUpdated: now },
+          { id: "acc-9", name: "MagSafe Battery Pack", price: 80, quantity: 15, lastUpdated: now },
+          { id: "acc-10", name: "Wireless Charging Stand", price: 35, quantity: 30, lastUpdated: now },
+        ];
+
+        set({ inventory: testInventory, accessories: testAccessories });
       },
     }),
     {

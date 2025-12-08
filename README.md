@@ -2,6 +2,22 @@
 
 A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI records, inventory, purchase history, and includes a full cashier system with split payment support.
 
+## Latest Updates
+
+### Device Catalog
+- **iPhone 17 Lineup**: Added all iPhone 17 models (Pro Max, Pro, standard, Air)
+- **Latest Colors**: Desert Titanium, Midnight Black, Arctic Blue, Rose Gold, Natural Titanium
+- **Storage Options**: Up to 2TB for iPhone 17 Pro Max
+- **Test Data**: One-click button to populate test inventory with 10 pieces of each device
+- **Stock Display**: Real-time stock availability shown when selecting devices
+- **Sold Out Indicators**: Clear visual indicators when items are out of stock
+
+### Enhanced Cashier Experience
+- **Smart Stock Management**: Shows remaining quantity for each color/storage combination
+- **Disabled Options**: Out-of-stock options are grayed out and disabled
+- **Improved Button Response**: Enhanced Complete Sale button with better keyboard handling
+- **Debug Logging**: Console logs for troubleshooting cart and sale operations
+
 ## Features
 
 ### Dashboard
@@ -41,6 +57,7 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
      - Real-time stock updates with +/- controls
      - View total inventory value
      - Delete items from inventory
+     - **Test Data Button**: One-click to populate inventory with 10pcs of each iPhone model (all storage/color/condition combinations) plus 10 common accessories
   2. **Accessories Management**
      - Add accessories with name, price, and quantity
      - Manage accessory stock levels

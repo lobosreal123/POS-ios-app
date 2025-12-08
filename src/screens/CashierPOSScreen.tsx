@@ -8,6 +8,8 @@ import {
   Modal,
   KeyboardAvoidingView,
   Platform,
+  Keyboard,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -30,6 +32,7 @@ export default function CashierPOSScreen() {
   const addBuyer = usePOSStore((s) => s.addBuyer);
   const updateInventoryItem = usePOSStore((s) => s.updateInventoryItem);
   const updateAccessory = usePOSStore((s) => s.updateAccessory);
+  const getInventoryItem = usePOSStore((s) => s.getInventoryItem);
 
   // Cart state
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -303,12 +306,16 @@ export default function CashierPOSScreen() {
   };
 
   const completeSale = () => {
+    console.log("Complete Sale button pressed!");
+
     if (!selectedBuyer || !currentCashier) {
+      console.log("Missing buyer or cashier");
       showErrorModal("Missing buyer or cashier information");
       return;
     }
 
     const deviceItems = getDeviceCartItems();
+    console.log("Device items:", deviceItems.length);
 
     // Check IMEI for all devices
     for (const item of deviceItems) {
@@ -317,6 +324,7 @@ export default function CashierPOSScreen() {
         const key = `${item.id}-${i}`;
         const imeiData = imeiInputs[key];
         if (!imeiData || !imeiData.imei || imeiData.imei.length < 15) {
+          console.log("Invalid IMEI at key:", key);
           showErrorModal(`Please enter valid IMEI for all devices`);
           return;
         }
@@ -326,6 +334,7 @@ export default function CashierPOSScreen() {
     const totalAmount = getCartTotal();
     const amountPaid = getTotalPaid();
     const amountDue = totalAmount - amountPaid;
+    console.log("Total:", totalAmount, "Paid:", amountPaid, "Due:", amountDue);
 
     let paymentStatus: "paid" | "unpaid" | "partial";
     if (amountPaid === 0) {
@@ -665,53 +674,84 @@ export default function CashierPOSScreen() {
                 <View className="mb-3">
                   <Text className="text-gray-600 font-semibold mb-2 ml-1">Storage</Text>
                   <View className="flex-row flex-wrap gap-2">
-                    {selectedDevice.storageOptions.map((storage) => (
-                      <Pressable
-                        key={storage}
-                        onPress={() => setSelectedStorage(storage)}
-                        className={`px-4 py-2.5 rounded-xl ${
-                          selectedStorage === storage ? "bg-gray-900" : "bg-white"
-                        }`}
-                      >
-                        <Text
-                          className={
-                            selectedStorage === storage
-                              ? "text-white font-semibold"
-                              : "text-gray-700"
-                          }
+                    {selectedDevice.storageOptions.map((storage) => {
+                      // Check availability across all colors for this storage
+                      const hasStock = selectedDevice.colorOptions.some(color => {
+                        const item = getInventoryItem(selectedModel, storage, color, selectedCondition);
+                        return item && item.quantity > 0;
+                      });
+
+                      return (
+                        <Pressable
+                          key={storage}
+                          onPress={() => setSelectedStorage(storage)}
+                          className={`px-4 py-2.5 rounded-xl ${
+                            selectedStorage === storage ? "bg-gray-900" : hasStock ? "bg-white" : "bg-gray-200"
+                          }`}
+                          disabled={!hasStock}
                         >
-                          {storage}
-                        </Text>
-                      </Pressable>
-                    ))}
+                          <Text
+                            className={
+                              selectedStorage === storage
+                                ? "text-white font-semibold"
+                                : hasStock ? "text-gray-700" : "text-gray-400"
+                            }
+                          >
+                            {storage} {!hasStock && "(Sold Out)"}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 </View>
               )}
 
               {/* Color */}
-              {selectedDevice && (
+              {selectedDevice && selectedStorage && (
                 <View className="mb-3">
                   <Text className="text-gray-600 font-semibold mb-2 ml-1">Color</Text>
                   <View className="flex-row flex-wrap gap-2">
-                    {selectedDevice.colorOptions.map((color) => (
-                      <Pressable
-                        key={color}
-                        onPress={() => setSelectedColor(color)}
-                        className={`px-4 py-2.5 rounded-xl ${
-                          selectedColor === color ? "bg-gray-900" : "bg-white"
-                        }`}
-                      >
-                        <Text
-                          className={
-                            selectedColor === color
-                              ? "text-white font-semibold"
-                              : "text-gray-700"
-                          }
+                    {selectedDevice.colorOptions.map((color) => {
+                      const item = getInventoryItem(selectedModel, selectedStorage, color, selectedCondition);
+                      const quantity = item?.quantity || 0;
+                      const isAvailable = quantity > 0;
+
+                      return (
+                        <Pressable
+                          key={color}
+                          onPress={() => setSelectedColor(color)}
+                          className={`px-4 py-2.5 rounded-xl ${
+                            selectedColor === color ? "bg-gray-900" : isAvailable ? "bg-white" : "bg-gray-200"
+                          }`}
+                          disabled={!isAvailable}
                         >
-                          {color}
-                        </Text>
-                      </Pressable>
-                    ))}
+                          <View>
+                            <Text
+                              className={
+                                selectedColor === color
+                                  ? "text-white font-semibold"
+                                  : isAvailable ? "text-gray-700" : "text-gray-400"
+                              }
+                            >
+                              {color}
+                            </Text>
+                            {isAvailable ? (
+                              <Text
+                                className={`text-xs mt-0.5 ${
+                                  selectedColor === color ? "text-blue-200" : "text-gray-500"
+                                }`}
+                              >
+                                {quantity} remaining
+                              </Text>
+                            ) : (
+                              <Text className="text-xs mt-0.5 text-red-500 font-medium">
+                                Sold Out
+                              </Text>
+                            )}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 </View>
               )}
@@ -1060,7 +1100,11 @@ export default function CashierPOSScreen() {
             </Pressable>
           </View>
 
-          <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={{ paddingBottom: 120 }}
+            keyboardShouldPersistTaps="handled"
+          >
             <View className="px-5 pt-5">
               {/* Summary */}
               <View className="bg-white rounded-2xl p-4 mb-5">
@@ -1189,12 +1233,18 @@ export default function CashierPOSScreen() {
               )}
 
               {/* Complete Sale Button */}
-              <Pressable
-                onPress={completeSale}
-                className="bg-green-600 rounded-2xl py-4 items-center active:opacity-80"
-              >
-                <Text className="text-white text-lg font-bold">Complete Sale</Text>
-              </Pressable>
+              <View className="mt-5">
+                <Pressable
+                  onPress={() => {
+                    console.log("Complete Sale button tapped");
+                    Keyboard.dismiss();
+                    setTimeout(() => completeSale(), 100);
+                  }}
+                  className="bg-green-600 rounded-2xl py-5 items-center active:opacity-80 shadow-lg"
+                >
+                  <Text className="text-white text-xl font-bold">Complete Sale</Text>
+                </Pressable>
+              </View>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>

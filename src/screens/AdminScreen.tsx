@@ -33,6 +33,7 @@ export default function AdminScreen() {
   const addCashier = usePOSStore((s) => s.addCashier);
   const updateCashier = usePOSStore((s) => s.updateCashier);
   const deleteCashier = usePOSStore((s) => s.deleteCashier);
+  const populateTestInventory = usePOSStore((s) => s.populateTestInventory);
 
   // Inventory form state
   const [selectedModel, setSelectedModel] = useState("");
@@ -202,6 +203,15 @@ export default function AdminScreen() {
     return accessories.reduce((acc, item) => acc + item.price * item.quantity, 0);
   };
 
+  const handlePopulateTestData = () => {
+    if (inventory.length > 0 || accessories.length > 0) {
+      showErrorModal("Inventory or accessories already exist. This will replace all data. Clear first if needed.");
+      return;
+    }
+    populateTestInventory();
+    showErrorModal("Test data loaded successfully! Check inventory and accessories tabs.");
+  };
+
   if (!isAuthenticated) {
     return (
       <View className="flex-1 bg-gray-50 justify-center px-5">
@@ -333,6 +343,21 @@ export default function AdminScreen() {
                 </Text>
               </View>
             </View>
+
+            {/* Test Data Button */}
+            {inventory.length === 0 && (
+              <View className="mt-3">
+                <Pressable
+                  onPress={handlePopulateTestData}
+                  className="bg-blue-600 rounded-2xl p-4 flex-row items-center justify-center active:opacity-80"
+                >
+                  <Ionicons name="flask" size={20} color="white" />
+                  <Text className="text-white text-base font-semibold ml-2">
+                    Load Test Data (10pcs each device)
+                  </Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         )}
 

@@ -93,6 +93,26 @@ export interface DeviceTemplate {
 
 export const iPhoneModels: DeviceTemplate[] = [
   {
+    model: "iPhone 17 Pro Max",
+    storageOptions: ["256GB", "512GB", "1TB", "2TB"],
+    colorOptions: ["Desert Titanium", "Midnight Black", "Arctic Blue", "Rose Gold", "Natural Titanium"],
+  },
+  {
+    model: "iPhone 17 Pro",
+    storageOptions: ["128GB", "256GB", "512GB", "1TB"],
+    colorOptions: ["Desert Titanium", "Midnight Black", "Arctic Blue", "Rose Gold", "Natural Titanium"],
+  },
+  {
+    model: "iPhone 17",
+    storageOptions: ["128GB", "256GB", "512GB"],
+    colorOptions: ["Black", "White", "Blue", "Pink", "Green", "Yellow"],
+  },
+  {
+    model: "iPhone 17 Air",
+    storageOptions: ["256GB", "512GB"],
+    colorOptions: ["Starlight", "Midnight", "Blue", "Coral"],
+  },
+  {
     model: "iPhone 16 Pro Max",
     storageOptions: ["256GB", "512GB", "1TB"],
     colorOptions: ["Black Titanium", "White Titanium", "Natural Titanium", "Desert Titanium"],
