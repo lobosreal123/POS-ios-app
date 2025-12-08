@@ -6,6 +6,28 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
 
 ### December 2025 - Latest Release
 
+**Currency Integration Complete** 💱
+- USD and Ghanaian Cedi (₵) formatting applied across entire app
+- Consistent currency display in all screens
+- HomeScreen: Today's revenue, total revenue, recent sales
+- CashierPOSScreen: Cart totals, payment breakdown, unpaid orders
+- SalesScreen & SaleDetailScreen: All price displays
+- Admin Panel: Inventory and accessories valuations
+- Admin Settings: Select preferred currency
+
+**Enhanced Sales Details** 📋
+- Device quantity now displayed prominently on each device card
+- Shows "Qty: X" in blue badge for easy visibility
+- All IMEIs clearly visible in organized format
+- Better visual hierarchy of device information
+
+**Minimize Cashier Page** 🔄
+- New back button in CashierPOSScreen header
+- Close the cashier without logging out
+- Return to home/dashboard seamlessly
+- Cashier remains logged in for next use
+- Two header buttons: minimize (back) and logout
+
 **Multi-Currency Support** 🌍
 - Choose between USD ($) and Ghanaian Cedi (₵)
 - Configure in Admin Panel → Settings tab

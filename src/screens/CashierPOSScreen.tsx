@@ -562,12 +562,20 @@ export default function CashierPOSScreen() {
               Cashier: {currentCashier.fullName}
             </Text>
           </View>
-          <Pressable
-            onPress={handleLogout}
-            className="w-10 h-10 bg-blue-500 rounded-full items-center justify-center"
-          >
-            <Ionicons name="log-out-outline" size={20} color="white" />
-          </Pressable>
+          <View className="flex-row gap-2">
+            <Pressable
+              onPress={() => navigation.goBack()}
+              className="w-10 h-10 bg-blue-500 rounded-full items-center justify-center active:bg-blue-700"
+            >
+              <Ionicons name="chevron-back" size={20} color="white" />
+            </Pressable>
+            <Pressable
+              onPress={handleLogout}
+              className="w-10 h-10 bg-blue-500 rounded-full items-center justify-center active:bg-blue-700"
+            >
+              <Ionicons name="log-out-outline" size={20} color="white" />
+            </Pressable>
+          </View>
         </View>
       </View>
 

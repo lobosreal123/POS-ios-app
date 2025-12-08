@@ -94,6 +94,9 @@ export default function SaleDetailScreen() {
                       {item.details?.storage} • {item.details?.color}
                     </Text>
                   </View>
+                  <View className="bg-blue-50 px-3 py-2 rounded-lg">
+                    <Text className="text-blue-600 font-semibold">Qty: {item.quantity}</Text>
+                  </View>
                 </View>
 
                 {item.details?.condition && (

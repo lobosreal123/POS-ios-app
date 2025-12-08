@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { usePOSStore } from "../state/posStore";
 import { InventoryItem, Accessory, CashierUser, iPhoneModels } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
+import { formatCurrency } from "../utils/currency";
 
 type AdminTab = "inventory" | "accessories" | "users" | "custom" | "settings";
 
@@ -242,13 +243,7 @@ export default function AdminScreen() {
     showErrorModal("Custom item added successfully!");
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
+  // Render components below
 
   const getTotalInventoryValue = () => {
     return inventory.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -424,7 +419,7 @@ export default function AdminScreen() {
                 </View>
                 <Text className="text-green-100 text-sm font-medium">Total Value</Text>
                 <Text className="text-white text-2xl font-bold mt-1">
-                  {formatCurrency(getTotalInventoryValue())}
+                  {formatCurrency(getTotalInventoryValue(), currency)}
                 </Text>
               </View>
             </View>
@@ -465,7 +460,7 @@ export default function AdminScreen() {
                 </View>
                 <Text className="text-blue-100 text-sm font-medium">Total Value</Text>
                 <Text className="text-white text-2xl font-bold mt-1">
-                  {formatCurrency(getTotalAccessoriesValue())}
+                  {formatCurrency(getTotalAccessoriesValue(), currency)}
                 </Text>
               </View>
             </View>
@@ -544,7 +539,7 @@ export default function AdminScreen() {
                         <View>
                           <Text className="text-gray-400 text-xs">PRICE</Text>
                           <Text className="text-gray-900 font-bold text-lg mt-0.5">
-                            {formatCurrency(item.price)}
+                            {formatCurrency(item.price, currency)}
                           </Text>
                         </View>
 
@@ -616,7 +611,7 @@ export default function AdminScreen() {
                         <View>
                           <Text className="text-gray-400 text-xs">PRICE</Text>
                           <Text className="text-gray-900 font-bold text-lg mt-0.5">
-                            {formatCurrency(item.price)}
+                            {formatCurrency(item.price, currency)}
                           </Text>
                         </View>
 
