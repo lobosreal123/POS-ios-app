@@ -83,7 +83,7 @@ export default function SaleDetailScreen() {
           {sale.items
             .filter((item) => item.type === "device")
             .map((item, index) => (
-              <View key={index} className="bg-white rounded-2xl p-5 shadow-sm mb-3">
+              <View key={`device-${item.id}-${index}`} className="bg-white rounded-2xl p-5 shadow-sm mb-3">
                 <View className="flex-row items-center mb-4">
                   <View className="w-14 h-14 bg-gray-100 rounded-2xl items-center justify-center">
                     <Ionicons name="phone-portrait" size={28} color="#374151" />
@@ -176,7 +176,7 @@ export default function SaleDetailScreen() {
               {sale.items
                 .filter((item) => item.type === "accessory")
                 .map((item, index) => (
-                  <View key={index} className="bg-white rounded-2xl p-4 shadow-sm mb-3">
+                  <View key={`accessory-${item.id}-${index}`} className="bg-white rounded-2xl p-4 shadow-sm mb-3">
                     <View className="flex-row items-center justify-between">
                       <View className="flex-1">
                         <Text className="text-base font-semibold text-gray-900">
@@ -301,7 +301,7 @@ export default function SaleDetailScreen() {
             </Text>
             {sale.payments.map((payment, index) => (
               <View
-                key={payment.id}
+                key={`payment-${payment.id}-${index}`}
                 className={`flex-row items-center justify-between ${
                   index < sale.payments!.length - 1 ? "mb-2" : ""
                 }`}
