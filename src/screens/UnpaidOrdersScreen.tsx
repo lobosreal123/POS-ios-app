@@ -10,6 +10,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { usePOSStore } from "../state/posStore";
 import { RootStackParamList } from "../navigation/RootNavigator";
+import { formatCurrency } from "../utils/currency";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -17,16 +18,9 @@ export default function UnpaidOrdersScreen() {
   const navigation = useNavigation<NavigationProp>();
   const getUnpaidSales = usePOSStore((s) => s.getUnpaidSales);
   const getBuyerById = usePOSStore((s) => s.getBuyerById);
+  const currency = usePOSStore((s) => s.currency);
 
   const unpaidSales = getUnpaidSales();
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -63,7 +57,8 @@ export default function UnpaidOrdersScreen() {
               <Text className="text-red-100 text-sm font-medium">Total Amount Due</Text>
               <Text className="text-white text-xl font-bold">
                 {formatCurrency(
-                  unpaidSales.reduce((acc, sale) => acc + (sale.amountDue || 0), 0)
+                  unpaidSales.reduce((acc, sale) => acc + (sale.amountDue || 0), 0),
+                  currency
                 )}
               </Text>
             </View>
@@ -148,21 +143,21 @@ export default function UnpaidOrdersScreen() {
                       <View className="flex-row items-center justify-between mb-2">
                         <Text className="text-gray-600 text-sm">Total Amount:</Text>
                         <Text className="text-gray-900 font-bold">
-                          {formatCurrency(totalAmount)}
+                          {formatCurrency(totalAmount, currency)}
                         </Text>
                       </View>
                       {isPartial && (
                         <View className="flex-row items-center justify-between mb-2">
                           <Text className="text-gray-600 text-sm">Paid:</Text>
                           <Text className="text-green-600 font-semibold">
-                            {formatCurrency(amountPaid)}
+                            {formatCurrency(amountPaid, currency)}
                           </Text>
                         </View>
                       )}
                       <View className="flex-row items-center justify-between">
                         <Text className="text-gray-900 font-semibold">Amount Due:</Text>
                         <Text className="text-red-600 font-bold text-lg">
-                          {formatCurrency(amountDue)}
+                          {formatCurrency(amountDue, currency)}
                         </Text>
                       </View>
                     </View>

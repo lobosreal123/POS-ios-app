@@ -18,6 +18,7 @@ import { usePOSStore } from "../state/posStore";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { CartItem, iPhoneModels, Buyer, Sale, Payment, Accessory } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
+import { formatCurrency } from "../utils/currency";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -35,6 +36,7 @@ export default function CashierPOSScreen() {
   const getInventoryItem = usePOSStore((s) => s.getInventoryItem);
   const getUnpaidSales = usePOSStore((s) => s.getUnpaidSales);
   const updateSale = usePOSStore((s) => s.updateSale);
+  const currency = usePOSStore((s) => s.currency);
 
   // Cart state
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -544,14 +546,6 @@ export default function CashierPOSScreen() {
       b.phone?.includes(buyerSearch)
   );
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
-
   // Don't render if no cashier (useEffect will handle navigation)
   if (!currentCashier) {
     return null;
@@ -624,7 +618,7 @@ export default function CashierPOSScreen() {
         <View className="px-5 pt-5">
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-lg font-bold text-gray-900">Cart ({cart.length})</Text>
-            <Text className="text-xl font-bold text-blue-600">{formatCurrency(getCartTotal())}</Text>
+            <Text className="text-xl font-bold text-blue-600">{formatCurrency(getCartTotal(), currency)}</Text>
           </View>
 
           {cart.length === 0 ? (
@@ -672,7 +666,7 @@ export default function CashierPOSScreen() {
 
                   <View className="flex-row items-center justify-between">
                     <Text className="text-gray-900 font-bold text-lg">
-                      {formatCurrency(item.price * item.quantity)}
+                      {formatCurrency(item.price * item.quantity, currency)}
                     </Text>
                     <View className="flex-row items-center gap-3">
                       <Pressable
@@ -709,7 +703,7 @@ export default function CashierPOSScreen() {
                   <Text className="text-white text-lg font-bold ml-2">Proceed to Checkout</Text>
                 </View>
                 <Text className="text-green-100 text-sm mt-1">
-                  Total: {formatCurrency(getCartTotal())}
+                  Total: {formatCurrency(getCartTotal(), currency)}
                 </Text>
               </Pressable>
             </View>
@@ -770,19 +764,19 @@ export default function CashierPOSScreen() {
                     <View className="flex-row items-center justify-between mb-2">
                       <Text className="text-gray-600 text-sm">Total:</Text>
                       <Text className="text-gray-900 font-semibold">
-                        {formatCurrency(sale.totalAmount || sale.price)}
+                        {formatCurrency(sale.totalAmount || sale.price, currency)}
                       </Text>
                     </View>
                     <View className="flex-row items-center justify-between mb-2">
                       <Text className="text-gray-600 text-sm">Paid:</Text>
                       <Text className="text-green-600 font-semibold">
-                        {formatCurrency(sale.amountPaid || 0)}
+                        {formatCurrency(sale.amountPaid || 0, currency)}
                       </Text>
                     </View>
                     <View className="flex-row items-center justify-between mb-3">
                       <Text className="text-gray-600 text-sm">Due:</Text>
                       <Text className="text-red-600 font-bold">
-                        {formatCurrency(sale.amountDue || sale.totalAmount || sale.price)}
+                        {formatCurrency(sale.amountDue || sale.totalAmount || sale.price, currency)}
                       </Text>
                     </View>
 
@@ -1026,7 +1020,7 @@ export default function CashierPOSScreen() {
                           </Text>
                         </View>
                         <Text className="text-gray-900 font-bold text-lg">
-                          {formatCurrency(accessory.price)}
+                          {formatCurrency(accessory.price, currency)}
                         </Text>
                       </View>
                     </Pressable>
@@ -1306,20 +1300,20 @@ export default function CashierPOSScreen() {
                 <View className="flex-row items-center justify-between mb-2">
                   <Text className="text-gray-600">Total Amount:</Text>
                   <Text className="text-gray-900 font-bold text-xl">
-                    {formatCurrency(getCartTotal())}
+                    {formatCurrency(getCartTotal(), currency)}
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between mb-2">
                   <Text className="text-gray-600">Paid:</Text>
                   <Text className="text-green-600 font-bold text-lg">
-                    {formatCurrency(getTotalPaid())}
+                    {formatCurrency(getTotalPaid(), currency)}
                   </Text>
                 </View>
                 <View className="h-px bg-gray-200 my-2" />
                 <View className="flex-row items-center justify-between">
                   <Text className="text-gray-900 font-semibold">Remaining:</Text>
                   <Text className="text-red-600 font-bold text-xl">
-                    {formatCurrency(getCartTotal() - getTotalPaid())}
+                    {formatCurrency(getCartTotal() - getTotalPaid(), currency)}
                   </Text>
                 </View>
               </View>
@@ -1411,7 +1405,7 @@ export default function CashierPOSScreen() {
                               {payment.method === "cash" ? "Cash" : "Mobile Money"}
                             </Text>
                             <Text className="text-gray-500 text-sm">
-                              {formatCurrency(payment.amount)}
+                              {formatCurrency(payment.amount, currency)}
                             </Text>
                           </View>
                         </View>
@@ -1490,19 +1484,19 @@ export default function CashierPOSScreen() {
                       <View className="flex-row items-center justify-between mb-2">
                         <Text className="text-gray-600">Total Amount:</Text>
                         <Text className="text-gray-900 font-bold text-xl">
-                          {formatCurrency(selectedUnpaidSale.totalAmount || selectedUnpaidSale.price)}
+                          {formatCurrency(selectedUnpaidSale.totalAmount || selectedUnpaidSale.price, currency)}
                         </Text>
                       </View>
                       <View className="flex-row items-center justify-between mb-2">
                         <Text className="text-gray-600">Previously Paid:</Text>
                         <Text className="text-green-600 font-semibold">
-                          {formatCurrency(selectedUnpaidSale.amountPaid || 0)}
+                          {formatCurrency(selectedUnpaidSale.amountPaid || 0, currency)}
                         </Text>
                       </View>
                       <View className="flex-row items-center justify-between mb-2">
                         <Text className="text-gray-600">New Payments:</Text>
                         <Text className="text-blue-600 font-semibold">
-                          {formatCurrency(getTotalUnpaidPaid())}
+                          {formatCurrency(getTotalUnpaidPaid(), currency)}
                         </Text>
                       </View>
                       <View className="border-t border-gray-200 mt-2 pt-2">
@@ -1515,7 +1509,8 @@ export default function CashierPOSScreen() {
                                 (selectedUnpaidSale.totalAmount || selectedUnpaidSale.price) -
                                   (selectedUnpaidSale.amountPaid || 0) -
                                   getTotalUnpaidPaid()
-                              )
+                              ),
+                              currency
                             )}
                           </Text>
                         </View>
@@ -1608,7 +1603,7 @@ export default function CashierPOSScreen() {
                                   {payment.method === "cash" ? "Cash" : "Mobile Money"}
                                 </Text>
                                 <Text className="text-gray-500 text-sm">
-                                  {formatCurrency(payment.amount)}
+                                  {formatCurrency(payment.amount, currency)}
                                 </Text>
                               </View>
                             </View>

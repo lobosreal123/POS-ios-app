@@ -6,12 +6,14 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { usePOSStore } from "../state/posStore";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { format } from "date-fns";
+import { formatCurrency } from "../utils/currency";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function SalesScreen() {
   const navigation = useNavigation<NavigationProp>();
   const sales = usePOSStore((s) => s.sales);
+  const currency = usePOSStore((s) => s.currency);
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredSales = useMemo(() => {
@@ -47,14 +49,6 @@ export default function SalesScreen() {
       return false;
     });
   }, [sales, searchQuery]);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
   const groupedSales = useMemo(() => {
     const groups: { [key: string]: typeof sales } = {};
@@ -174,7 +168,7 @@ export default function SalesScreen() {
                         </View>
                         <View className="items-end ml-2">
                           <Text className="text-gray-900 font-bold">
-                            {formatCurrency(sale.totalAmount || sale.price)}
+                            {formatCurrency(sale.totalAmount || sale.price, currency)}
                           </Text>
                           {sale.paymentStatus && (
                             <View

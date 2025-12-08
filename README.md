@@ -4,7 +4,37 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
 
 ## Latest Updates
 
-### December 2025 - Cashier System Enhancements
+### December 2025 - Latest Release
+
+**Multi-Currency Support** 🌍
+- Choose between USD ($) and Ghanaian Cedi (₵)
+- Configure in Admin Panel → Settings tab
+- All prices automatically formatted
+- Setting persists across sessions
+
+**Custom Items** ✨
+- Add ANY device manually (not limited to iPhones)
+- Perfect for iPads, MacBooks, accessories, or any custom product
+- New "Custom Items" tab in Admin Panel
+- Full control: model name, storage, color, condition, price
+
+**Complete IMEI Display** 📱
+- Sale Detail screen now shows ALL devices with their IMEIs
+- Each device displayed in its own card
+- IMEI1, IMEI2, Serial Number visible for every device
+- Cashier name shown in sale information
+- Payment breakdown with all methods used
+
+**Enhanced Search** 🔍
+- Sales History search includes:
+  - All IMEI numbers from all devices
+  - Cashier names
+  - Device models
+  - Customer names
+- Shows "X Devices" for multi-device sales
+- Payment status badges
+
+### Previous Updates - Cashier System Enhancements
 
 **Unpaid Orders Management**
 - Unpaid orders section now visible directly in Cashier POS screen

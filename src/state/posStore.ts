@@ -11,6 +11,7 @@ interface POSState {
   cashiers: CashierUser[];
   adminPassword: string;
   currentCashier: CashierUser | null;
+  currency: "USD" | "GHS";
 
   // Buyer actions
   addBuyer: (buyer: Buyer) => void;
@@ -48,6 +49,7 @@ interface POSState {
   // Admin
   verifyAdminPassword: (password: string) => boolean;
   setAdminPassword: (password: string) => void;
+  setCurrency: (currency: "USD" | "GHS") => void;
 
   // Stats
   getTodaysSales: () => Sale[];
@@ -68,6 +70,7 @@ export const usePOSStore = create<POSState>()(
       cashiers: [],
       adminPassword: "admin123",
       currentCashier: null,
+      currency: "USD",
 
       // Buyer actions
       addBuyer: (buyer) => set((state) => ({
@@ -185,6 +188,8 @@ export const usePOSStore = create<POSState>()(
 
       setAdminPassword: (password) => set({ adminPassword: password }),
 
+      setCurrency: (currency) => set({ currency }),
+
       // Stats
       getTodaysSales: () => {
         const today = new Date().toISOString().split("T")[0];
@@ -281,6 +286,7 @@ export const usePOSStore = create<POSState>()(
         cashiers: state.cashiers,
         adminPassword: state.adminPassword,
         currentCashier: state.currentCashier,
+        currency: state.currency,
       }),
     }
   )

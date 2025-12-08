@@ -12,7 +12,7 @@ import { usePOSStore } from "../state/posStore";
 import { InventoryItem, Accessory, CashierUser, iPhoneModels } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
 
-type AdminTab = "inventory" | "accessories" | "users" | "custom";
+type AdminTab = "inventory" | "accessories" | "users" | "custom" | "settings";
 
 export default function AdminScreen() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -23,6 +23,7 @@ export default function AdminScreen() {
   const inventory = usePOSStore((s) => s.inventory);
   const accessories = usePOSStore((s) => s.accessories);
   const cashiers = usePOSStore((s) => s.cashiers);
+  const currency = usePOSStore((s) => s.currency);
   const verifyAdminPassword = usePOSStore((s) => s.verifyAdminPassword);
   const addInventoryItem = usePOSStore((s) => s.addInventoryItem);
   const updateInventoryItem = usePOSStore((s) => s.updateInventoryItem);
@@ -34,6 +35,7 @@ export default function AdminScreen() {
   const updateCashier = usePOSStore((s) => s.updateCashier);
   const deleteCashier = usePOSStore((s) => s.deleteCashier);
   const populateTestInventory = usePOSStore((s) => s.populateTestInventory);
+  const setCurrency = usePOSStore((s) => s.setCurrency);
 
   // Inventory form state
   const [selectedModel, setSelectedModel] = useState("");
@@ -321,50 +323,80 @@ export default function AdminScreen() {
 
       {/* Tabs */}
       <View className="px-5 mb-3">
-        <View className="flex-row gap-2 bg-gray-200 rounded-xl p-1">
-          <Pressable
-            onPress={() => setActiveTab("inventory")}
-            className={`flex-1 py-2.5 rounded-lg items-center ${
-              activeTab === "inventory" ? "bg-white" : ""
-            }`}
-          >
-            <Text
-              className={`font-semibold text-sm ${
-                activeTab === "inventory" ? "text-gray-900" : "text-gray-500"
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View className="flex-row gap-2 bg-gray-200 rounded-xl p-1">
+            <Pressable
+              onPress={() => setActiveTab("inventory")}
+              className={`py-2.5 px-4 rounded-lg items-center ${
+                activeTab === "inventory" ? "bg-white" : ""
               }`}
             >
-              Inventory
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setActiveTab("accessories")}
-            className={`flex-1 py-2.5 rounded-lg items-center ${
-              activeTab === "accessories" ? "bg-white" : ""
-            }`}
-          >
-            <Text
-              className={`font-semibold text-sm ${
-                activeTab === "accessories" ? "text-gray-900" : "text-gray-500"
+              <Text
+                className={`font-semibold text-sm ${
+                  activeTab === "inventory" ? "text-gray-900" : "text-gray-500"
+                }`}
+              >
+                Inventory
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setActiveTab("accessories")}
+              className={`py-2.5 px-4 rounded-lg items-center ${
+                activeTab === "accessories" ? "bg-white" : ""
               }`}
             >
-              Accessories
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setActiveTab("users")}
-            className={`flex-1 py-2.5 rounded-lg items-center ${
-              activeTab === "users" ? "bg-white" : ""
-            }`}
-          >
-            <Text
-              className={`font-semibold text-sm ${
-                activeTab === "users" ? "text-gray-900" : "text-gray-500"
+              <Text
+                className={`font-semibold text-sm ${
+                  activeTab === "accessories" ? "text-gray-900" : "text-gray-500"
+                }`}
+              >
+                Accessories
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setActiveTab("users")}
+              className={`py-2.5 px-4 rounded-lg items-center ${
+                activeTab === "users" ? "bg-white" : ""
               }`}
             >
-              Users ({cashiers.length}/20)
-            </Text>
-          </Pressable>
-        </View>
+              <Text
+                className={`font-semibold text-sm ${
+                  activeTab === "users" ? "text-gray-900" : "text-gray-500"
+                }`}
+              >
+                Users ({cashiers.length}/20)
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setActiveTab("custom")}
+              className={`py-2.5 px-4 rounded-lg items-center ${
+                activeTab === "custom" ? "bg-white" : ""
+              }`}
+            >
+              <Text
+                className={`font-semibold text-sm ${
+                  activeTab === "custom" ? "text-gray-900" : "text-gray-500"
+                }`}
+              >
+                Custom Items
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setActiveTab("settings")}
+              className={`py-2.5 px-4 rounded-lg items-center ${
+                activeTab === "settings" ? "bg-white" : ""
+              }`}
+            >
+              <Text
+                className={`font-semibold text-sm ${
+                  activeTab === "settings" ? "text-gray-900" : "text-gray-500"
+                }`}
+              >
+                Settings
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </View>
 
       <ScrollView
@@ -693,6 +725,133 @@ export default function AdminScreen() {
               )}
             </>
           )}
+
+          {/* Custom Items Tab */}
+          {activeTab === "custom" && (
+            <View className="px-5">
+              <View className="bg-blue-50 rounded-2xl p-4 mb-4">
+                <View className="flex-row items-start">
+                  <Ionicons name="information-circle" size={24} color="#3b82f6" />
+                  <View className="flex-1 ml-3">
+                    <Text className="text-blue-900 font-semibold mb-1">Custom Items</Text>
+                    <Text className="text-blue-700 text-sm">
+                      Add any device manually - iPhones, iPads, MacBooks, or any custom device not in the preset list.
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <Pressable
+                onPress={() => setShowAddModal(true)}
+                className="bg-blue-600 rounded-2xl p-4 items-center active:opacity-80 mb-4"
+              >
+                <Text className="text-white text-base font-semibold">+ Add Custom Item</Text>
+              </Pressable>
+
+              {inventory.length === 0 && (
+                <View className="bg-white rounded-2xl p-8 items-center">
+                  <Ionicons name="cube-outline" size={48} color="#d1d5db" />
+                  <Text className="text-gray-400 mt-3 text-center">
+                    No custom items added yet
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* Settings Tab */}
+          {activeTab === "settings" && (
+            <View className="px-5">
+              <Text className="text-xl font-bold text-gray-900 mb-4">App Settings</Text>
+
+              {/* Currency Setting */}
+              <View className="bg-white rounded-2xl p-5 mb-4">
+                <Text className="text-lg font-bold text-gray-900 mb-3">Currency</Text>
+                <Text className="text-gray-600 text-sm mb-4">
+                  Select the currency for all prices in the app
+                </Text>
+
+                <View className="flex-row gap-3">
+                  <Pressable
+                    onPress={() => setCurrency("USD")}
+                    className={`flex-1 p-4 rounded-xl border-2 ${
+                      currency === "USD" ? "border-blue-600 bg-blue-50" : "border-gray-200"
+                    }`}
+                  >
+                    <View className="flex-row items-center justify-between">
+                      <View>
+                        <Text className={`font-bold text-lg ${currency === "USD" ? "text-blue-900" : "text-gray-900"}`}>
+                          USD
+                        </Text>
+                        <Text className={`text-sm mt-1 ${currency === "USD" ? "text-blue-700" : "text-gray-500"}`}>
+                          US Dollar ($)
+                        </Text>
+                      </View>
+                      {currency === "USD" && (
+                        <View className="w-6 h-6 bg-blue-600 rounded-full items-center justify-center">
+                          <Ionicons name="checkmark" size={16} color="white" />
+                        </View>
+                      )}
+                    </View>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => setCurrency("GHS")}
+                    className={`flex-1 p-4 rounded-xl border-2 ${
+                      currency === "GHS" ? "border-blue-600 bg-blue-50" : "border-gray-200"
+                    }`}
+                  >
+                    <View className="flex-row items-center justify-between">
+                      <View>
+                        <Text className={`font-bold text-lg ${currency === "GHS" ? "text-blue-900" : "text-gray-900"}`}>
+                          GHS
+                        </Text>
+                        <Text className={`text-sm mt-1 ${currency === "GHS" ? "text-blue-700" : "text-gray-500"}`}>
+                          Ghanaian Cedi (₵)
+                        </Text>
+                      </View>
+                      {currency === "GHS" && (
+                        <View className="w-6 h-6 bg-blue-600 rounded-full items-center justify-center">
+                          <Ionicons name="checkmark" size={16} color="white" />
+                        </View>
+                      )}
+                    </View>
+                  </Pressable>
+                </View>
+
+                {currency && (
+                  <View className="mt-4 p-3 bg-green-50 rounded-lg">
+                    <Text className="text-green-800 text-sm">
+                      ✓ Currency set to {currency === "USD" ? "US Dollar ($)" : "Ghanaian Cedi (₵)"}
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* App Info */}
+              <View className="bg-white rounded-2xl p-5">
+                <Text className="text-lg font-bold text-gray-900 mb-3">About</Text>
+                <View className="gap-2">
+                  <View className="flex-row items-center justify-between py-2">
+                    <Text className="text-gray-600">App Name</Text>
+                    <Text className="text-gray-900 font-semibold">Apple Bazaar POS</Text>
+                  </View>
+                  <View className="flex-row items-center justify-between py-2 border-t border-gray-100">
+                    <Text className="text-gray-600">Version</Text>
+                    <Text className="text-gray-900 font-semibold">1.0.0</Text>
+                  </View>
+                  <View className="flex-row items-center justify-between py-2 border-t border-gray-100">
+                    <Text className="text-gray-600">Total Devices</Text>
+                    <Text className="text-gray-900 font-semibold">{inventory.length}</Text>
+                  </View>
+                  <View className="flex-row items-center justify-between py-2 border-t border-gray-100">
+                    <Text className="text-gray-600">Total Sales</Text>
+                    <Text className="text-gray-900 font-semibold">{usePOSStore.getState().sales.length}</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -706,7 +865,13 @@ export default function AdminScreen() {
         <View className="flex-1 bg-gray-50">
           <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
             <Text className="text-2xl font-bold text-gray-900">
-              {activeTab === "inventory" ? "Add Device" : activeTab === "accessories" ? "Add Accessory" : "Add Cashier User"}
+              {activeTab === "inventory"
+                ? "Add Device"
+                : activeTab === "accessories"
+                ? "Add Accessory"
+                : activeTab === "custom"
+                ? "Add Custom Item"
+                : "Add Cashier User"}
             </Text>
             <Pressable
               onPress={() => {
@@ -991,6 +1156,99 @@ export default function AdminScreen() {
                   className="bg-blue-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
                 >
                   <Text className="text-white text-lg font-bold">Add Cashier User</Text>
+                </Pressable>
+              </View>
+            )}
+
+            {/* Custom Item Form */}
+            {activeTab === "custom" && (
+              <View className="px-5 pt-5">
+                <View className="bg-blue-50 rounded-xl p-4 mb-4">
+                  <Text className="text-blue-900 text-sm">
+                    Add any device - iPhone models not in the list, iPads, MacBooks, or any custom device.
+                  </Text>
+                </View>
+
+                {/* Model Name */}
+                <Text className="text-gray-600 font-semibold mb-2 ml-1">Device Model</Text>
+                <TextInput
+                  value={customModel}
+                  onChangeText={setCustomModel}
+                  placeholder="e.g., iPad Pro 12.9, MacBook Air M2"
+                  className="bg-white rounded-2xl px-4 py-3.5 text-gray-900 mb-3"
+                  placeholderTextColor="#9ca3af"
+                />
+
+                {/* Storage */}
+                <Text className="text-gray-600 font-semibold mb-2 ml-1">Storage Capacity</Text>
+                <TextInput
+                  value={customStorage}
+                  onChangeText={setCustomStorage}
+                  placeholder="e.g., 256GB, 512GB, 1TB"
+                  className="bg-white rounded-2xl px-4 py-3.5 text-gray-900 mb-3"
+                  placeholderTextColor="#9ca3af"
+                />
+
+                {/* Color */}
+                <Text className="text-gray-600 font-semibold mb-2 ml-1">Color</Text>
+                <TextInput
+                  value={customColor}
+                  onChangeText={setCustomColor}
+                  placeholder="e.g., Space Gray, Silver"
+                  className="bg-white rounded-2xl px-4 py-3.5 text-gray-900 mb-3"
+                  placeholderTextColor="#9ca3af"
+                />
+
+                {/* Condition */}
+                <Text className="text-gray-600 font-semibold mb-2 ml-1">Condition</Text>
+                <View className="flex-row gap-2 mb-3">
+                  {(["New", "Refurbished", "Used"] as const).map((cond) => (
+                    <Pressable
+                      key={cond}
+                      onPress={() => setCustomCondition(cond)}
+                      className={`flex-1 py-3 rounded-xl ${
+                        customCondition === cond ? "bg-blue-600" : "bg-white"
+                      }`}
+                    >
+                      <Text
+                        className={`text-center font-semibold ${
+                          customCondition === cond ? "text-white" : "text-gray-700"
+                        }`}
+                      >
+                        {cond}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                {/* Quantity */}
+                <Text className="text-gray-600 font-semibold mb-2 ml-1">Quantity</Text>
+                <TextInput
+                  value={customQuantity}
+                  onChangeText={setCustomQuantity}
+                  placeholder="Enter quantity"
+                  keyboardType="number-pad"
+                  className="bg-white rounded-2xl px-4 py-3.5 text-gray-900 mb-3"
+                  placeholderTextColor="#9ca3af"
+                />
+
+                {/* Price */}
+                <Text className="text-gray-600 font-semibold mb-2 ml-1">Price</Text>
+                <TextInput
+                  value={customPrice}
+                  onChangeText={setCustomPrice}
+                  placeholder="Enter price"
+                  keyboardType="decimal-pad"
+                  className="bg-white rounded-2xl px-4 py-3.5 text-gray-900 mb-3"
+                  placeholderTextColor="#9ca3af"
+                />
+
+                {/* Submit Button */}
+                <Pressable
+                  onPress={handleAddCustomItem}
+                  className="bg-blue-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
+                >
+                  <Text className="text-white text-lg font-bold">Add Custom Item</Text>
                 </Pressable>
               </View>
             )}

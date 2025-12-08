@@ -6,6 +6,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { usePOSStore } from "../state/posStore";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { format } from "date-fns";
+import { formatCurrency } from "../utils/currency";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type SaleDetailRouteProp = RouteProp<RootStackParamList, "SaleDetail">;
@@ -19,20 +20,13 @@ export default function SaleDetailScreen() {
   const deleteSale = usePOSStore((s) => s.deleteSale);
   const getBuyerById = usePOSStore((s) => s.getBuyerById);
   const verifyAdminPassword = usePOSStore((s) => s.verifyAdminPassword);
+  const currency = usePOSStore((s) => s.currency);
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [adminPassword, setAdminPassword] = useState("");
 
   const sale = sales.find((s) => s.id === saleId);
   const buyer = sale ? getBuyerById(sale.buyerId) : undefined;
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
   const handleDelete = () => {
     Alert.alert(
@@ -164,7 +158,7 @@ export default function SaleDetailScreen() {
                 <View className="mt-4 pt-4 border-t border-gray-100">
                   <Text className="text-gray-500 text-sm">Price</Text>
                   <Text className="text-2xl font-bold text-gray-900 mt-1">
-                    {formatCurrency(item.price * item.quantity)}
+                    {formatCurrency(item.price * item.quantity, currency)}
                   </Text>
                 </View>
               </View>
@@ -190,7 +184,7 @@ export default function SaleDetailScreen() {
                         </Text>
                       </View>
                       <Text className="text-lg font-bold text-gray-900">
-                        {formatCurrency(item.price * item.quantity)}
+                        {formatCurrency(item.price * item.quantity, currency)}
                       </Text>
                     </View>
                   </View>
@@ -239,7 +233,7 @@ export default function SaleDetailScreen() {
             <View className="mt-5 pt-5 border-t border-gray-100">
               <Text className="text-gray-500 text-sm">Sale Price</Text>
               <Text className="text-3xl font-bold text-gray-900 mt-1">
-                {formatCurrency(sale.price)}
+                {formatCurrency(sale.price, currency)}
               </Text>
             </View>
           </View>
@@ -279,20 +273,20 @@ export default function SaleDetailScreen() {
             <View className="flex-row items-center justify-between mb-2">
               <Text className="text-gray-500 text-sm">Total Amount</Text>
               <Text className="text-gray-900 font-bold">
-                {formatCurrency(sale.totalAmount || sale.price)}
+                {formatCurrency(sale.totalAmount || sale.price, currency)}
               </Text>
             </View>
             <View className="flex-row items-center justify-between mb-2">
               <Text className="text-gray-500 text-sm">Amount Paid</Text>
               <Text className="text-green-600 font-bold">
-                {formatCurrency(sale.amountPaid || 0)}
+                {formatCurrency(sale.amountPaid || 0, currency)}
               </Text>
             </View>
             {sale.amountDue && sale.amountDue > 0 && (
               <View className="flex-row items-center justify-between">
                 <Text className="text-gray-500 text-sm">Amount Due</Text>
                 <Text className="text-red-600 font-bold">
-                  {formatCurrency(sale.amountDue)}
+                  {formatCurrency(sale.amountDue, currency)}
                 </Text>
               </View>
             )}
@@ -320,7 +314,7 @@ export default function SaleDetailScreen() {
                   </Text>
                 </View>
                 <Text className="text-gray-900 font-semibold">
-                  {formatCurrency(payment.amount)}
+                  {formatCurrency(payment.amount, currency)}
                 </Text>
               </View>
             ))}

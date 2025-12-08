@@ -8,6 +8,7 @@ import { RootStackParamList, TabParamList } from "../navigation/RootNavigator";
 import { format } from "date-fns";
 import { CompositeNavigationProp } from "@react-navigation/native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import { formatCurrency } from "../utils/currency";
 
 type NavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<TabParamList>,
@@ -23,6 +24,7 @@ export default function HomeScreen() {
   const getTodaysRevenue = usePOSStore((s) => s.getTodaysRevenue);
   const getTotalRevenue = usePOSStore((s) => s.getTotalRevenue);
   const getUnpaidSales = usePOSStore((s) => s.getUnpaidSales);
+  const currency = usePOSStore((s) => s.currency);
 
   const todaysSales = getTodaysSales();
   const todaysRevenue = getTodaysRevenue();
@@ -30,14 +32,6 @@ export default function HomeScreen() {
   const unpaidSales = getUnpaidSales();
 
   const recentSales = sales.slice(0, 5);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
   return (
     <View className="flex-1 bg-gray-50">
@@ -65,7 +59,7 @@ export default function HomeScreen() {
                 {todaysSales.length}
               </Text>
               <Text className="text-blue-200 text-xs mt-1">
-                {formatCurrency(todaysRevenue)}
+                {formatCurrency(todaysRevenue, currency)}
               </Text>
             </View>
 
@@ -79,7 +73,7 @@ export default function HomeScreen() {
                 {sales.length}
               </Text>
               <Text className="text-emerald-200 text-xs mt-1">
-                {formatCurrency(totalRevenue)}
+                {formatCurrency(totalRevenue, currency)}
               </Text>
             </View>
           </View>
@@ -178,7 +172,7 @@ export default function HomeScreen() {
                   </View>
                   <View className="items-end">
                     <Text className="text-gray-900 font-bold">
-                      {formatCurrency(sale.totalAmount || sale.price)}
+                      {formatCurrency(sale.totalAmount || sale.price, currency)}
                     </Text>
                     <Text className="text-gray-400 text-xs mt-0.5">
                       {sale.storage}
