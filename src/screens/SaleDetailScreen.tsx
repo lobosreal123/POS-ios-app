@@ -208,6 +208,9 @@ export default function SaleDetailScreen() {
                   {sale.storage} • {sale.color}
                 </Text>
               </View>
+              <View className="bg-blue-50 px-3 py-2 rounded-lg">
+                <Text className="text-blue-600 font-semibold">Qty: 1</Text>
+              </View>
             </View>
 
             <View
