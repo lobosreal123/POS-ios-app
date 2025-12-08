@@ -16,6 +16,12 @@ module.exports = {
       //   primary: "#INSERT_VALID_HEX_CODE",
       //   secondary: "#INSERT_VALID_HEX_CODE",
       // },
+      fontFamily: {
+        sans: ["Inter_400Regular"],
+        medium: ["Inter_500Medium"],
+        semibold: ["Inter_600SemiBold"],
+        bold: ["Inter_700Bold"],
+      },
       fontSize: {
         xs: "10px",
         sm: "12px",

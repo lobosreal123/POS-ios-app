@@ -24,6 +24,20 @@ Start here based on your needs:
 
 ### December 2025 - Latest Release
 
+**Enhanced Dashboard Layout** 📊
+- Recent Sales and In Stock sections now displayed side-by-side in two columns
+- More efficient use of screen space on the dashboard
+- In Stock section shows available devices with quantity > 0
+- Quick access to device inventory directly from home screen
+- See up to 6 recent sales and 6 available devices at a glance
+
+**Beautiful Inter Font** ✨
+- Premium Inter font family integrated throughout the app
+- Regular, Medium, SemiBold, and Bold weights for perfect typography hierarchy
+- Improved readability and modern aesthetic
+- Professional appearance across all screens
+- Cleaner, more polished user interface
+
 **Smart IMEI Entry with Auto-Advance** ⚡
 - Cursor automatically focuses on first IMEI field when entering device identifiers
 - Auto-advances to next device's IMEI field after entering 15 digits
