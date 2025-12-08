@@ -121,6 +121,11 @@ export default function CashierPOSScreen() {
     navigation.goBack();
   };
 
+  const handleClosePOS = () => {
+    // Navigate directly to MainTabs (dashboard) without logging out
+    navigation.navigate("MainTabs");
+  };
+
   const getCartTotal = () => {
     return cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
   };
@@ -623,6 +628,12 @@ export default function CashierPOSScreen() {
             </Text>
           </View>
           <View className="flex-row gap-2">
+            <Pressable
+              onPress={handleClosePOS}
+              className="w-10 h-10 bg-blue-500 rounded-full items-center justify-center active:bg-blue-700"
+            >
+              <Ionicons name="close" size={24} color="white" />
+            </Pressable>
             <Pressable
               onPress={() => navigation.goBack()}
               className="w-10 h-10 bg-blue-500 rounded-full items-center justify-center active:bg-blue-700"

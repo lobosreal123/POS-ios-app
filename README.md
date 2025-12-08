@@ -24,6 +24,13 @@ Start here based on your needs:
 
 ### December 2025 - Latest Release
 
+**Quick Close Button in Cashier POS** ⚡
+- New X close button in the Cashier POS header
+- Instantly return to dashboard without logging out
+- Cashier session remains active for quick access
+- Three navigation options: Close (to dashboard), Back, and Logout
+- Streamlined workflow for busy cashiers
+
 **Enhanced Dashboard Layout** 📊
 - Recent Sales and In Stock sections now displayed side-by-side in two columns
 - More efficient use of screen space on the dashboard
