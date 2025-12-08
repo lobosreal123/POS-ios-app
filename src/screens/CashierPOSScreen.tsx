@@ -14,7 +14,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { usePOSStore } from "../state/posStore";
 import { RootStackParamList } from "../navigation/RootNavigator";
-import { CartItem, iPhoneModels, Buyer, Sale, Payment } from "../types/pos";
+import { CartItem, iPhoneModels, Buyer, Sale, Payment, Accessory } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -160,15 +160,11 @@ export default function CashierPOSScreen() {
     setSelectedCondition("New");
   };
 
-  const handleAddAccessory = () => {
-    if (!selectedAccessoryId) {
-      showErrorModal("Please select an accessory");
-      return;
-    }
+  const handleAddAccessory = (accessoryToAdd?: Accessory) => {
+    const accessory = accessoryToAdd || accessories.find((a) => a.id === selectedAccessoryId);
 
-    const accessory = accessories.find((a) => a.id === selectedAccessoryId);
     if (!accessory) {
-      showErrorModal("Accessory not found");
+      showErrorModal("Please select an accessory");
       return;
     }
 
@@ -745,10 +741,7 @@ export default function CashierPOSScreen() {
                   {accessories.map((accessory) => (
                     <Pressable
                       key={accessory.id}
-                      onPress={() => {
-                        setSelectedAccessoryId(accessory.id);
-                        handleAddAccessory();
-                      }}
+                      onPress={() => handleAddAccessory(accessory)}
                       className="bg-white rounded-2xl p-4 active:opacity-80"
                     >
                       <View className="flex-row items-center justify-between">

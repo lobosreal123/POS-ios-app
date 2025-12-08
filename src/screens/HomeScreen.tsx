@@ -137,17 +137,6 @@ export default function HomeScreen() {
               <Ionicons name="chevron-forward" size={22} color="white" />
             </Pressable>
           )}
-
-          {/* New Sale Button */}
-          <Pressable
-            onPress={() => navigation.navigate("NewSale")}
-            className="bg-gray-900 rounded-2xl p-5 flex-row items-center justify-center active:opacity-80"
-          >
-            <Ionicons name="add-circle" size={24} color="white" />
-            <Text className="text-white text-lg font-semibold ml-3">
-              New Sale
-            </Text>
-          </Pressable>
         </View>
 
         {/* Recent Sales */}
@@ -163,7 +152,7 @@ export default function HomeScreen() {
             <View className="bg-white rounded-2xl p-8 items-center">
               <Ionicons name="receipt-outline" size={48} color="#d1d5db" />
               <Text className="text-gray-400 mt-3 text-center">
-                No sales yet. Tap New Sale to get started.
+                No sales yet. Use Cashier POS to create sales.
               </Text>
             </View>
           ) : (
