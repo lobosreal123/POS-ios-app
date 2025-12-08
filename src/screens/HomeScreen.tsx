@@ -26,6 +26,7 @@ export default function HomeScreen() {
   const getUnpaidSales = usePOSStore((s) => s.getUnpaidSales);
   const currency = usePOSStore((s) => s.currency);
   const inventory = usePOSStore((s) => s.inventory);
+  const setPendingCartItem = usePOSStore((s) => s.setPendingCartItem);
 
   const todaysSales = getTodaysSales();
   const todaysRevenue = getTodaysRevenue();
@@ -34,6 +35,13 @@ export default function HomeScreen() {
 
   const recentSales = sales.slice(0, 6);
   const availableDevices = inventory.filter((item) => item.quantity > 0).slice(0, 6);
+
+  const handleDeviceClick = (device: any) => {
+    // Set the pending cart item
+    setPendingCartItem(device);
+    // Navigate to cashier login (which will then go to POS)
+    navigation.navigate("CashierLogin");
+  };
 
   return (
     <View className="flex-1 bg-gray-50">
@@ -228,9 +236,10 @@ export default function HomeScreen() {
             ) : (
               <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
                 {availableDevices.map((device, index) => (
-                  <View
+                  <Pressable
                     key={device.id}
-                    className={`p-3 ${
+                    onPress={() => handleDeviceClick(device)}
+                    className={`p-3 active:bg-gray-50 ${
                       index < availableDevices.length - 1 ? "border-b border-gray-100" : ""
                     }`}
                   >
@@ -255,7 +264,7 @@ export default function HomeScreen() {
                         {formatCurrency(device.price, currency)}
                       </Text>
                     </View>
-                  </View>
+                  </Pressable>
                 ))}
               </View>
             )}

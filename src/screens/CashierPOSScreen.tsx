@@ -37,6 +37,8 @@ export default function CashierPOSScreen() {
   const getUnpaidSales = usePOSStore((s) => s.getUnpaidSales);
   const updateSale = usePOSStore((s) => s.updateSale);
   const currency = usePOSStore((s) => s.currency);
+  const pendingCartItem = usePOSStore((s) => s.pendingCartItem);
+  const setPendingCartItem = usePOSStore((s) => s.setPendingCartItem);
 
   // Cart state
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -110,6 +112,32 @@ export default function CashierPOSScreen() {
       }
     }
   }, [showIMEIModal]);
+
+  // Handle pending cart item from dashboard
+  useEffect(() => {
+    if (pendingCartItem && currentCashier) {
+      // Create a cart item from the pending inventory item
+      const cartItem: CartItem = {
+        id: pendingCartItem.id,
+        type: "device",
+        name: pendingCartItem.model,
+        price: pendingCartItem.price,
+        quantity: 1,
+        details: {
+          model: pendingCartItem.model,
+          storage: pendingCartItem.storage,
+          color: pendingCartItem.color,
+          condition: pendingCartItem.condition,
+        },
+      };
+
+      // Add to cart
+      setCart([cartItem]);
+
+      // Clear the pending cart item
+      setPendingCartItem(null);
+    }
+  }, [pendingCartItem, currentCashier]);
 
   const showErrorModal = (message: string) => {
     setErrorMessage(message);

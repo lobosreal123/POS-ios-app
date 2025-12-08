@@ -24,6 +24,14 @@ Start here based on your needs:
 
 ### December 2025 - Latest Release
 
+**Quick Start from In Stock** 🚀
+- Click any device in the "In Stock" section on dashboard to instantly start a sale
+- Automatically navigates to Cashier POS after login
+- Selected device is pre-added to cart with quantity of 1
+- Seamlessly add more items to the same sale
+- Perfect for walk-in customers looking for specific devices
+- Streamlined workflow from inventory view to sale completion
+
 **Quick Close Button in Cashier POS** ⚡
 - New X close button in the Cashier POS header
 - Instantly return to dashboard without logging out

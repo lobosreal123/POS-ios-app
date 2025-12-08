@@ -12,6 +12,7 @@ interface POSState {
   adminPassword: string;
   currentCashier: CashierUser | null;
   currency: "USD" | "GHS";
+  pendingCartItem: InventoryItem | null;
 
   // Buyer actions
   addBuyer: (buyer: Buyer) => void;
@@ -51,6 +52,9 @@ interface POSState {
   setAdminPassword: (password: string) => void;
   setCurrency: (currency: "USD" | "GHS") => void;
 
+  // Cart actions
+  setPendingCartItem: (item: InventoryItem | null) => void;
+
   // Stats
   getTodaysSales: () => Sale[];
   getTotalRevenue: () => number;
@@ -71,6 +75,7 @@ export const usePOSStore = create<POSState>()(
       adminPassword: "admin123",
       currentCashier: null,
       currency: "USD",
+      pendingCartItem: null,
 
       // Buyer actions
       addBuyer: (buyer) => set((state) => ({
@@ -189,6 +194,9 @@ export const usePOSStore = create<POSState>()(
       setAdminPassword: (password) => set({ adminPassword: password }),
 
       setCurrency: (currency) => set({ currency }),
+
+      // Cart actions
+      setPendingCartItem: (item) => set({ pendingCartItem: item }),
 
       // Stats
       getTodaysSales: () => {
