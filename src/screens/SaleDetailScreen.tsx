@@ -196,7 +196,6 @@ export default function SaleDetailScreen() {
           )}
         </View>
       ) : (
-        // Legacy single-device sale
         <View>
           <View className="mx-5 mt-5 bg-white rounded-2xl p-5 shadow-sm">
             <View className="flex-row items-center mb-4">
