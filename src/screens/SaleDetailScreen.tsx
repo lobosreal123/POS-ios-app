@@ -75,7 +75,6 @@ export default function SaleDetailScreen() {
       >
       {/* Devices Section */}
       {sale.items && sale.items.length > 0 ? (
-        // Multi-item sale - show all devices
         <View className="mx-5 mt-5">
           <Text className="text-lg font-bold text-gray-900 mb-3">
             Devices ({sale.items.filter((i) => i.type === "device").length})
