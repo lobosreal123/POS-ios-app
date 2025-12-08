@@ -11,6 +11,9 @@ import BuyersScreen from "../screens/BuyersScreen";
 import BuyerDetailScreen from "../screens/BuyerDetailScreen";
 import AddBuyerScreen from "../screens/AddBuyerScreen";
 import AdminScreen from "../screens/AdminScreen";
+import CashierLoginScreen from "../screens/CashierLoginScreen";
+import CashierPOSScreen from "../screens/CashierPOSScreen";
+import UnpaidOrdersScreen from "../screens/UnpaidOrdersScreen";
 
 export type RootStackParamList = {
   MainTabs: undefined;
@@ -18,6 +21,9 @@ export type RootStackParamList = {
   SaleDetail: { saleId: string };
   BuyerDetail: { buyerId: string };
   AddBuyer: undefined;
+  CashierLogin: undefined;
+  CashierPOS: undefined;
+  UnpaidOrders: undefined;
 };
 
 export type TabParamList = {
@@ -134,6 +140,30 @@ export default function RootNavigator() {
           presentation: "modal",
           headerShown: true,
           headerTitle: "Add Customer",
+        }}
+      />
+      <Stack.Screen
+        name="CashierLogin"
+        component={CashierLoginScreen}
+        options={{
+          presentation: "modal",
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="CashierPOS"
+        component={CashierPOSScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="UnpaidOrders"
+        component={UnpaidOrdersScreen}
+        options={{
+          headerShown: true,
+          headerTitle: "Unpaid Orders",
+          headerBackTitle: "Back",
         }}
       />
     </Stack.Navigator>

@@ -22,10 +22,12 @@ export default function HomeScreen() {
   const getTodaysSales = usePOSStore((s) => s.getTodaysSales);
   const getTodaysRevenue = usePOSStore((s) => s.getTodaysRevenue);
   const getTotalRevenue = usePOSStore((s) => s.getTotalRevenue);
+  const getUnpaidSales = usePOSStore((s) => s.getUnpaidSales);
 
   const todaysSales = getTodaysSales();
   const todaysRevenue = getTodaysRevenue();
   const totalRevenue = getTotalRevenue();
+  const unpaidSales = getUnpaidSales();
 
   const recentSales = sales.slice(0, 5);
 
@@ -100,8 +102,43 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* New Sale Button */}
-        <View className="px-5 mt-6">
+        {/* Action Buttons */}
+        <View className="px-5 mt-6 gap-3">
+          {/* Cashier POS Button */}
+          <Pressable
+            onPress={() => navigation.navigate("CashierLogin")}
+            className="bg-blue-600 rounded-2xl p-5 flex-row items-center justify-center active:opacity-80"
+          >
+            <Ionicons name="cart" size={24} color="white" />
+            <Text className="text-white text-lg font-semibold ml-3">
+              Cashier POS
+            </Text>
+          </Pressable>
+
+          {/* Unpaid Orders Button */}
+          {unpaidSales.length > 0 && (
+            <Pressable
+              onPress={() => navigation.navigate("UnpaidOrders")}
+              className="bg-red-600 rounded-2xl p-4 flex-row items-center justify-between active:opacity-80"
+            >
+              <View className="flex-row items-center">
+                <View className="w-10 h-10 bg-red-500 rounded-full items-center justify-center">
+                  <Ionicons name="alert-circle" size={22} color="white" />
+                </View>
+                <View className="ml-3">
+                  <Text className="text-white font-semibold text-base">
+                    Unpaid Orders
+                  </Text>
+                  <Text className="text-red-100 text-sm">
+                    {unpaidSales.length} {unpaidSales.length === 1 ? "order" : "orders"} pending
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={22} color="white" />
+            </Pressable>
+          )}
+
+          {/* New Sale Button */}
           <Pressable
             onPress={() => navigation.navigate("NewSale")}
             className="bg-gray-900 rounded-2xl p-5 flex-row items-center justify-center active:opacity-80"
@@ -152,7 +189,7 @@ export default function HomeScreen() {
                   </View>
                   <View className="items-end">
                     <Text className="text-gray-900 font-bold">
-                      {formatCurrency(sale.price)}
+                      {formatCurrency(sale.totalAmount || sale.price)}
                     </Text>
                     <Text className="text-gray-400 text-xs mt-0.5">
                       {sale.storage}

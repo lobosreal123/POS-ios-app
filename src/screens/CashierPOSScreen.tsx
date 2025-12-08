@@ -1,0 +1,1202 @@
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  ScrollView,
+  Modal,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { usePOSStore } from "../state/posStore";
+import { RootStackParamList } from "../navigation/RootNavigator";
+import { CartItem, iPhoneModels, Buyer, Sale, Payment } from "../types/pos";
+import { v4 as uuidv4 } from "uuid";
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
+export default function CashierPOSScreen() {
+  const navigation = useNavigation<NavigationProp>();
+  const currentCashier = usePOSStore((s) => s.currentCashier);
+  const setCurrentCashier = usePOSStore((s) => s.setCurrentCashier);
+  const inventory = usePOSStore((s) => s.inventory);
+  const accessories = usePOSStore((s) => s.accessories);
+  const buyers = usePOSStore((s) => s.buyers);
+  const addSale = usePOSStore((s) => s.addSale);
+  const addBuyer = usePOSStore((s) => s.addBuyer);
+  const updateInventoryItem = usePOSStore((s) => s.updateInventoryItem);
+  const updateAccessory = usePOSStore((s) => s.updateAccessory);
+
+  // Cart state
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [selectedBuyer, setSelectedBuyer] = useState<Buyer | null>(null);
+
+  // Modals
+  const [showAddDevice, setShowAddDevice] = useState(false);
+  const [showAddAccessory, setShowAddAccessory] = useState(false);
+  const [showBuyerPicker, setShowBuyerPicker] = useState(false);
+  const [showNewBuyerForm, setShowNewBuyerForm] = useState(false);
+  const [showIMEIModal, setShowIMEIModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [showError, setShowError] = useState(false);
+
+  // Device form
+  const [selectedModel, setSelectedModel] = useState("");
+  const [showModelPicker, setShowModelPicker] = useState(false);
+  const [selectedStorage, setSelectedStorage] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
+  const [selectedCondition, setSelectedCondition] = useState<"New" | "Refurbished" | "Used">("New");
+
+  // Accessory form
+  const [selectedAccessoryId, setSelectedAccessoryId] = useState("");
+
+  // New buyer form
+  const [newBuyerName, setNewBuyerName] = useState("");
+  const [newBuyerPhone, setNewBuyerPhone] = useState("");
+  const [newBuyerEmail, setNewBuyerEmail] = useState("");
+  const [newBuyerAddress, setNewBuyerAddress] = useState("");
+  const [buyerSearch, setBuyerSearch] = useState("");
+
+  // IMEI form
+  const [imeiInputs, setImeiInputs] = useState<{ [key: string]: { imei: string; imei2: string; serial: string } }>({});
+  const [currentIMEIIndex, setCurrentIMEIIndex] = useState(0);
+
+  // Payment form
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [currentPaymentMethod, setCurrentPaymentMethod] = useState<"cash" | "mobile_money">("cash");
+  const [currentPaymentAmount, setCurrentPaymentAmount] = useState("");
+
+  const selectedDevice = iPhoneModels.find((d) => d.model === selectedModel);
+
+  const showErrorModal = (message: string) => {
+    setErrorMessage(message);
+    setShowError(true);
+  };
+
+  const handleLogout = () => {
+    setCurrentCashier(null);
+    navigation.goBack();
+  };
+
+  const getCartTotal = () => {
+    return cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  };
+
+  const getDeviceCartItems = () => {
+    return cart.filter((item) => item.type === "device");
+  };
+
+  const getTotalPaid = () => {
+    return payments.reduce((acc, p) => acc + p.amount, 0);
+  };
+
+  const addToCart = (item: CartItem) => {
+    setCart([...cart, item]);
+  };
+
+  const removeFromCart = (itemId: string) => {
+    setCart(cart.filter((item) => item.id !== itemId));
+  };
+
+  const updateCartItemQuantity = (itemId: string, delta: number) => {
+    setCart(cart.map((item) => {
+      if (item.id === itemId) {
+        const newQuantity = item.quantity + delta;
+        if (newQuantity < 1) return item;
+        return { ...item, quantity: newQuantity };
+      }
+      return item;
+    }));
+  };
+
+  const handleAddDevice = () => {
+    if (!selectedModel || !selectedStorage || !selectedColor) {
+      showErrorModal("Please select model, storage, and color");
+      return;
+    }
+
+    const inventoryItem = inventory.find(
+      (i) =>
+        i.model === selectedModel &&
+        i.storage === selectedStorage &&
+        i.color === selectedColor &&
+        i.condition === selectedCondition
+    );
+
+    if (!inventoryItem) {
+      showErrorModal("Device not found in inventory");
+      return;
+    }
+
+    if (inventoryItem.quantity < 1) {
+      showErrorModal("Device is out of stock");
+      return;
+    }
+
+    const cartItem: CartItem = {
+      id: uuidv4(),
+      type: "device",
+      name: `${selectedModel} ${selectedStorage} ${selectedColor}`,
+      price: inventoryItem.price,
+      quantity: 1,
+      details: {
+        model: selectedModel,
+        storage: selectedStorage,
+        color: selectedColor,
+        condition: selectedCondition,
+      },
+    };
+
+    addToCart(cartItem);
+    setShowAddDevice(false);
+    setSelectedModel("");
+    setSelectedStorage("");
+    setSelectedColor("");
+    setSelectedCondition("New");
+  };
+
+  const handleAddAccessory = () => {
+    if (!selectedAccessoryId) {
+      showErrorModal("Please select an accessory");
+      return;
+    }
+
+    const accessory = accessories.find((a) => a.id === selectedAccessoryId);
+    if (!accessory) {
+      showErrorModal("Accessory not found");
+      return;
+    }
+
+    if (accessory.quantity < 1) {
+      showErrorModal("Accessory is out of stock");
+      return;
+    }
+
+    const cartItem: CartItem = {
+      id: uuidv4(),
+      type: "accessory",
+      name: accessory.name,
+      price: accessory.price,
+      quantity: 1,
+    };
+
+    addToCart(cartItem);
+    setShowAddAccessory(false);
+    setSelectedAccessoryId("");
+  };
+
+  const handleCreateBuyer = () => {
+    if (!newBuyerName.trim() || !newBuyerPhone.trim()) {
+      showErrorModal("Please enter buyer name and phone number");
+      return;
+    }
+
+    const newBuyer: Buyer = {
+      id: uuidv4(),
+      name: newBuyerName.trim(),
+      phone: newBuyerPhone.trim(),
+      email: newBuyerEmail.trim() || undefined,
+      address: newBuyerAddress.trim() || undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    addBuyer(newBuyer);
+    setSelectedBuyer(newBuyer);
+    setShowNewBuyerForm(false);
+    setShowBuyerPicker(false);
+    setNewBuyerName("");
+    setNewBuyerPhone("");
+    setNewBuyerEmail("");
+    setNewBuyerAddress("");
+  };
+
+  const proceedToIMEI = () => {
+    if (!selectedBuyer) {
+      showErrorModal("Please select a customer");
+      return;
+    }
+
+    if (cart.length === 0) {
+      showErrorModal("Cart is empty");
+      return;
+    }
+
+    const deviceItems = getDeviceCartItems();
+    if (deviceItems.length > 0) {
+      setShowIMEIModal(true);
+    } else {
+      proceedToPayment();
+    }
+  };
+
+  const proceedToPayment = () => {
+    setShowIMEIModal(false);
+    setShowPaymentModal(true);
+  };
+
+  const addPayment = () => {
+    const amount = Number(currentPaymentAmount);
+    if (!amount || amount <= 0) {
+      showErrorModal("Please enter a valid amount");
+      return;
+    }
+
+    const totalPaid = getTotalPaid();
+    const remaining = getCartTotal() - totalPaid;
+
+    if (amount > remaining) {
+      showErrorModal(`Amount exceeds remaining balance of $${remaining}`);
+      return;
+    }
+
+    const payment: Payment = {
+      id: uuidv4(),
+      method: currentPaymentMethod,
+      amount,
+      timestamp: new Date().toISOString(),
+    };
+
+    setPayments([...payments, payment]);
+    setCurrentPaymentAmount("");
+  };
+
+  const removePayment = (paymentId: string) => {
+    setPayments(payments.filter((p) => p.id !== paymentId));
+  };
+
+  const completeSale = () => {
+    if (!selectedBuyer || !currentCashier) {
+      showErrorModal("Missing buyer or cashier information");
+      return;
+    }
+
+    const deviceItems = getDeviceCartItems();
+
+    // Check IMEI for all devices
+    for (const item of deviceItems) {
+      const totalDevices = item.quantity;
+      for (let i = 0; i < totalDevices; i++) {
+        const key = `${item.id}-${i}`;
+        const imeiData = imeiInputs[key];
+        if (!imeiData || !imeiData.imei || imeiData.imei.length < 15) {
+          showErrorModal(`Please enter valid IMEI for all devices`);
+          return;
+        }
+      }
+    }
+
+    const totalAmount = getCartTotal();
+    const amountPaid = getTotalPaid();
+    const amountDue = totalAmount - amountPaid;
+
+    let paymentStatus: "paid" | "unpaid" | "partial";
+    if (amountPaid === 0) {
+      paymentStatus = "unpaid";
+    } else if (amountDue > 0) {
+      paymentStatus = "partial";
+    } else {
+      paymentStatus = "paid";
+    }
+
+    const now = new Date();
+    const sale: Sale = {
+      id: uuidv4(),
+      buyerId: selectedBuyer.id,
+      buyerName: selectedBuyer.name,
+      cashierId: currentCashier.id,
+      cashierName: currentCashier.fullName,
+      deviceModel: deviceItems.length > 0 ? deviceItems[0].name : "N/A",
+      imei: deviceItems.length > 0 && imeiInputs[`${deviceItems[0].id}-0`]
+        ? imeiInputs[`${deviceItems[0].id}-0`].imei
+        : "N/A",
+      imei2: deviceItems.length > 0 && imeiInputs[`${deviceItems[0].id}-0`]
+        ? imeiInputs[`${deviceItems[0].id}-0`].imei2
+        : undefined,
+      serialNumber: deviceItems.length > 0 && imeiInputs[`${deviceItems[0].id}-0`]
+        ? imeiInputs[`${deviceItems[0].id}-0`].serial
+        : undefined,
+      color: deviceItems.length > 0 ? deviceItems[0].details?.color || "N/A" : "N/A",
+      storage: deviceItems.length > 0 ? deviceItems[0].details?.storage || "N/A" : "N/A",
+      condition: (deviceItems.length > 0 ? deviceItems[0].details?.condition : "New") as "New" | "Refurbished" | "Used",
+      price: deviceItems.length > 0 ? deviceItems[0].price : 0,
+      items: cart,
+      totalAmount,
+      payments,
+      amountPaid,
+      amountDue,
+      paymentStatus,
+      saleDate: now.toISOString().split("T")[0],
+      saleTime: now.toTimeString().split(" ")[0],
+    };
+
+    addSale(sale);
+
+    // Update inventory
+    cart.forEach((item) => {
+      if (item.type === "device" && item.details) {
+        const inventoryItem = inventory.find(
+          (i) =>
+            i.model === item.details?.model &&
+            i.storage === item.details?.storage &&
+            i.color === item.details?.color &&
+            i.condition === item.details?.condition
+        );
+        if (inventoryItem) {
+          updateInventoryItem(inventoryItem.id, {
+            quantity: inventoryItem.quantity - item.quantity,
+          });
+        }
+      } else if (item.type === "accessory") {
+        const accessory = accessories.find((a) => a.name === item.name);
+        if (accessory) {
+          updateAccessory(accessory.id, {
+            quantity: accessory.quantity - item.quantity,
+          });
+        }
+      }
+    });
+
+    // Reset
+    setCart([]);
+    setSelectedBuyer(null);
+    setPayments([]);
+    setImeiInputs({});
+    setShowPaymentModal(false);
+
+    showErrorModal("Sale completed successfully!");
+  };
+
+  const filteredBuyers = buyers.filter(
+    (b) =>
+      b.name.toLowerCase().includes(buyerSearch.toLowerCase()) ||
+      b.phone.includes(buyerSearch)
+  );
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  if (!currentCashier) {
+    navigation.goBack();
+    return null;
+  }
+
+  return (
+    <View className="flex-1 bg-gray-50">
+      {/* Header */}
+      <View className="px-5 pt-12 pb-3 bg-blue-600">
+        <View className="flex-row items-center justify-between">
+          <View className="flex-1">
+            <Text className="text-white text-2xl font-bold">Point of Sale</Text>
+            <Text className="text-blue-100 text-sm mt-1">
+              Cashier: {currentCashier.fullName}
+            </Text>
+          </View>
+          <Pressable
+            onPress={handleLogout}
+            className="w-10 h-10 bg-blue-500 rounded-full items-center justify-center"
+          >
+            <Ionicons name="log-out-outline" size={20} color="white" />
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 100 }}
+      >
+        {/* Customer Section */}
+        <View className="px-5 pt-5">
+          <Text className="text-lg font-bold text-gray-900 mb-3">Customer</Text>
+          {selectedBuyer ? (
+            <View className="bg-white rounded-2xl p-4 flex-row items-center">
+              <View className="w-12 h-12 bg-blue-100 rounded-full items-center justify-center">
+                <Text className="text-blue-600 font-bold text-lg">
+                  {selectedBuyer.name.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View className="flex-1 ml-3">
+                <Text className="text-gray-900 font-semibold">{selectedBuyer.name}</Text>
+                <Text className="text-gray-500 text-sm">{selectedBuyer.phone}</Text>
+              </View>
+              <Pressable
+                onPress={() => {
+                  setSelectedBuyer(null);
+                  setShowBuyerPicker(true);
+                }}
+                className="px-3 py-2 bg-gray-100 rounded-lg"
+              >
+                <Text className="text-gray-600 font-medium text-sm">Change</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => setShowBuyerPicker(true)}
+              className="bg-white rounded-2xl p-4 flex-row items-center active:opacity-80"
+            >
+              <View className="w-12 h-12 bg-gray-100 rounded-full items-center justify-center">
+                <Ionicons name="person-add-outline" size={22} color="#6b7280" />
+              </View>
+              <Text className="ml-3 text-gray-500 font-medium">Select customer</Text>
+              <Ionicons name="chevron-forward" size={20} color="#d1d5db" className="ml-auto" />
+            </Pressable>
+          )}
+        </View>
+
+        {/* Cart */}
+        <View className="px-5 pt-5">
+          <View className="flex-row items-center justify-between mb-3">
+            <Text className="text-lg font-bold text-gray-900">Cart ({cart.length})</Text>
+            <Text className="text-xl font-bold text-blue-600">{formatCurrency(getCartTotal())}</Text>
+          </View>
+
+          {cart.length === 0 ? (
+            <View className="bg-white rounded-2xl p-8 items-center">
+              <Ionicons name="cart-outline" size={48} color="#d1d5db" />
+              <Text className="text-gray-400 mt-3">Cart is empty</Text>
+            </View>
+          ) : (
+            <View className="gap-3">
+              {cart.map((item) => (
+                <View key={item.id} className="bg-white rounded-2xl p-4">
+                  <View className="flex-row items-start justify-between mb-3">
+                    <View className="flex-1">
+                      <View className="flex-row items-center gap-2">
+                        <View
+                          className={`px-2 py-1 rounded ${
+                            item.type === "device" ? "bg-blue-100" : "bg-purple-100"
+                          }`}
+                        >
+                          <Text
+                            className={`text-xs font-semibold ${
+                              item.type === "device" ? "text-blue-700" : "text-purple-700"
+                            }`}
+                          >
+                            {item.type === "device" ? "Device" : "Accessory"}
+                          </Text>
+                        </View>
+                      </View>
+                      <Text className="text-gray-900 font-bold text-base mt-2">
+                        {item.name}
+                      </Text>
+                      {item.details?.condition && (
+                        <Text className="text-gray-500 text-sm">
+                          {item.details.condition}
+                        </Text>
+                      )}
+                    </View>
+                    <Pressable
+                      onPress={() => removeFromCart(item.id)}
+                      className="p-2 bg-red-50 rounded-lg"
+                    >
+                      <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                    </Pressable>
+                  </View>
+
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-gray-900 font-bold text-lg">
+                      {formatCurrency(item.price * item.quantity)}
+                    </Text>
+                    <View className="flex-row items-center gap-3">
+                      <Pressable
+                        onPress={() => updateCartItemQuantity(item.id, -1)}
+                        className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center"
+                      >
+                        <Ionicons name="remove" size={18} color="#374151" />
+                      </Pressable>
+                      <Text className="text-gray-900 font-bold text-lg min-w-8 text-center">
+                        {item.quantity}
+                      </Text>
+                      <Pressable
+                        onPress={() => updateCartItemQuantity(item.id, 1)}
+                        className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center"
+                      >
+                        <Ionicons name="add" size={18} color="#374151" />
+                      </Pressable>
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+
+        {/* Add Items Buttons */}
+        <View className="px-5 pt-5 gap-3">
+          <Pressable
+            onPress={() => setShowAddDevice(true)}
+            className="bg-blue-600 rounded-2xl p-4 flex-row items-center justify-center active:opacity-80"
+          >
+            <Ionicons name="phone-portrait" size={22} color="white" />
+            <Text className="text-white text-base font-semibold ml-2">Add Device</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setShowAddAccessory(true)}
+            className="bg-purple-600 rounded-2xl p-4 flex-row items-center justify-center active:opacity-80"
+          >
+            <Ionicons name="hardware-chip" size={22} color="white" />
+            <Text className="text-white text-base font-semibold ml-2">Add Accessory</Text>
+          </Pressable>
+        </View>
+
+        {/* Checkout Button */}
+        {cart.length > 0 && selectedBuyer && (
+          <View className="px-5 pt-5">
+            <Pressable
+              onPress={proceedToIMEI}
+              className="bg-green-600 rounded-2xl p-4 items-center active:opacity-80"
+            >
+              <Text className="text-white text-lg font-bold">Proceed to Checkout</Text>
+            </Pressable>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Add Device Modal */}
+      <Modal
+        visible={showAddDevice}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowAddDevice(false)}
+      >
+        <View className="flex-1 bg-gray-50">
+          <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
+            <Text className="text-2xl font-bold text-gray-900">Add Device</Text>
+            <Pressable onPress={() => setShowAddDevice(false)} className="p-2">
+              <Ionicons name="close" size={28} color="#6b7280" />
+            </Pressable>
+          </View>
+
+          <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
+            <View className="px-5 pt-5">
+              {/* Model Picker */}
+              <Text className="text-gray-600 font-semibold mb-2 ml-1">iPhone Model</Text>
+              <Pressable
+                onPress={() => setShowModelPicker(!showModelPicker)}
+                className="bg-white rounded-2xl p-4 flex-row items-center justify-between mb-3"
+              >
+                <Text className={selectedModel ? "text-gray-900 font-medium" : "text-gray-400"}>
+                  {selectedModel || "Select model"}
+                </Text>
+                <Ionicons
+                  name={showModelPicker ? "chevron-up" : "chevron-down"}
+                  size={20}
+                  color="#9ca3af"
+                />
+              </Pressable>
+
+              {showModelPicker && (
+                <View className="bg-white rounded-2xl mb-3 max-h-64 overflow-hidden">
+                  <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                    {iPhoneModels.map((device) => (
+                      <Pressable
+                        key={device.model}
+                        onPress={() => {
+                          setSelectedModel(device.model);
+                          setSelectedStorage("");
+                          setSelectedColor("");
+                          setShowModelPicker(false);
+                        }}
+                        className={`p-4 border-b border-gray-100 ${
+                          selectedModel === device.model ? "bg-blue-50" : ""
+                        }`}
+                      >
+                        <Text
+                          className={
+                            selectedModel === device.model
+                              ? "text-blue-600 font-semibold"
+                              : "text-gray-900"
+                          }
+                        >
+                          {device.model}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
+              {/* Storage */}
+              {selectedDevice && (
+                <View className="mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2 ml-1">Storage</Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    {selectedDevice.storageOptions.map((storage) => (
+                      <Pressable
+                        key={storage}
+                        onPress={() => setSelectedStorage(storage)}
+                        className={`px-4 py-2.5 rounded-xl ${
+                          selectedStorage === storage ? "bg-gray-900" : "bg-white"
+                        }`}
+                      >
+                        <Text
+                          className={
+                            selectedStorage === storage
+                              ? "text-white font-semibold"
+                              : "text-gray-700"
+                          }
+                        >
+                          {storage}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
+
+              {/* Color */}
+              {selectedDevice && (
+                <View className="mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2 ml-1">Color</Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    {selectedDevice.colorOptions.map((color) => (
+                      <Pressable
+                        key={color}
+                        onPress={() => setSelectedColor(color)}
+                        className={`px-4 py-2.5 rounded-xl ${
+                          selectedColor === color ? "bg-gray-900" : "bg-white"
+                        }`}
+                      >
+                        <Text
+                          className={
+                            selectedColor === color
+                              ? "text-white font-semibold"
+                              : "text-gray-700"
+                          }
+                        >
+                          {color}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
+
+              {/* Condition */}
+              <View className="mb-3">
+                <Text className="text-gray-600 font-semibold mb-2 ml-1">Condition</Text>
+                <View className="flex-row gap-2">
+                  {(["New", "Refurbished", "Used"] as const).map((cond) => (
+                    <Pressable
+                      key={cond}
+                      onPress={() => setSelectedCondition(cond)}
+                      className={`flex-1 py-3 rounded-xl items-center ${
+                        selectedCondition === cond ? "bg-gray-900" : "bg-white"
+                      }`}
+                    >
+                      <Text
+                        className={
+                          selectedCondition === cond ? "text-white font-semibold" : "text-gray-700"
+                        }
+                      >
+                        {cond}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+
+              <Pressable
+                onPress={handleAddDevice}
+                className="bg-blue-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
+              >
+                <Text className="text-white text-lg font-bold">Add to Cart</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* Add Accessory Modal */}
+      <Modal
+        visible={showAddAccessory}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowAddAccessory(false)}
+      >
+        <View className="flex-1 bg-gray-50">
+          <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
+            <Text className="text-2xl font-bold text-gray-900">Add Accessory</Text>
+            <Pressable onPress={() => setShowAddAccessory(false)} className="p-2">
+              <Ionicons name="close" size={28} color="#6b7280" />
+            </Pressable>
+          </View>
+
+          <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
+            <View className="px-5 pt-5">
+              {accessories.length === 0 ? (
+                <View className="bg-white rounded-2xl p-8 items-center">
+                  <Ionicons name="hardware-chip-outline" size={48} color="#d1d5db" />
+                  <Text className="text-gray-400 mt-3">No accessories available</Text>
+                </View>
+              ) : (
+                <View className="gap-3">
+                  {accessories.map((accessory) => (
+                    <Pressable
+                      key={accessory.id}
+                      onPress={() => {
+                        setSelectedAccessoryId(accessory.id);
+                        handleAddAccessory();
+                      }}
+                      className="bg-white rounded-2xl p-4 active:opacity-80"
+                    >
+                      <View className="flex-row items-center justify-between">
+                        <View className="flex-1">
+                          <Text className="text-gray-900 font-bold text-base">
+                            {accessory.name}
+                          </Text>
+                          <Text className="text-gray-500 text-sm mt-1">
+                            In stock: {accessory.quantity}
+                          </Text>
+                        </View>
+                        <Text className="text-gray-900 font-bold text-lg">
+                          {formatCurrency(accessory.price)}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* Buyer Picker Modal */}
+      <Modal
+        visible={showBuyerPicker}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowBuyerPicker(false)}
+      >
+        <View className="flex-1 bg-gray-50">
+          <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
+            <Text className="text-2xl font-bold text-gray-900">Select Customer</Text>
+            <Pressable onPress={() => setShowBuyerPicker(false)} className="p-2">
+              <Ionicons name="close" size={28} color="#6b7280" />
+            </Pressable>
+          </View>
+
+          {!showNewBuyerForm ? (
+            <View className="flex-1">
+              <View className="px-5 pt-3 pb-3 bg-white border-b border-gray-100">
+                <View className="flex-row items-center bg-gray-100 rounded-xl px-3">
+                  <Ionicons name="search" size={18} color="#9ca3af" />
+                  <TextInput
+                    value={buyerSearch}
+                    onChangeText={setBuyerSearch}
+                    placeholder="Search customers..."
+                    className="flex-1 py-3 px-2 text-gray-900"
+                    placeholderTextColor="#9ca3af"
+                  />
+                </View>
+              </View>
+
+              <ScrollView className="flex-1">
+                <View className="px-5 pt-3">
+                  <Pressable
+                    onPress={() => setShowNewBuyerForm(true)}
+                    className="bg-green-600 rounded-2xl p-4 flex-row items-center justify-center mb-3 active:opacity-80"
+                  >
+                    <Ionicons name="add-circle" size={22} color="white" />
+                    <Text className="text-white font-semibold ml-2">Add New Customer</Text>
+                  </Pressable>
+
+                  <View className="gap-3">
+                    {filteredBuyers.map((buyer) => (
+                      <Pressable
+                        key={buyer.id}
+                        onPress={() => {
+                          setSelectedBuyer(buyer);
+                          setShowBuyerPicker(false);
+                          setBuyerSearch("");
+                        }}
+                        className="bg-white rounded-2xl p-4 flex-row items-center active:opacity-80"
+                      >
+                        <View className="w-12 h-12 bg-blue-100 rounded-full items-center justify-center">
+                          <Text className="text-blue-600 font-bold text-lg">
+                            {buyer.name.charAt(0).toUpperCase()}
+                          </Text>
+                        </View>
+                        <View className="ml-3 flex-1">
+                          <Text className="text-gray-900 font-semibold">{buyer.name}</Text>
+                          <Text className="text-gray-500 text-sm">{buyer.phone}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={20} color="#d1d5db" />
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              </ScrollView>
+            </View>
+          ) : (
+            <ScrollView className="flex-1">
+              <View className="px-5 pt-5">
+                <TextInput
+                  value={newBuyerName}
+                  onChangeText={setNewBuyerName}
+                  placeholder="Full Name *"
+                  className="bg-white rounded-xl px-4 py-3.5 text-gray-900 mb-3"
+                  placeholderTextColor="#9ca3af"
+                />
+                <TextInput
+                  value={newBuyerPhone}
+                  onChangeText={setNewBuyerPhone}
+                  placeholder="Phone Number *"
+                  keyboardType="phone-pad"
+                  className="bg-white rounded-xl px-4 py-3.5 text-gray-900 mb-3"
+                  placeholderTextColor="#9ca3af"
+                />
+                <TextInput
+                  value={newBuyerEmail}
+                  onChangeText={setNewBuyerEmail}
+                  placeholder="Email (optional)"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  className="bg-white rounded-xl px-4 py-3.5 text-gray-900 mb-3"
+                  placeholderTextColor="#9ca3af"
+                />
+                <TextInput
+                  value={newBuyerAddress}
+                  onChangeText={setNewBuyerAddress}
+                  placeholder="Address (optional)"
+                  multiline
+                  className="bg-white rounded-xl px-4 py-3.5 text-gray-900 mb-4"
+                  placeholderTextColor="#9ca3af"
+                />
+                <View className="flex-row gap-3">
+                  <Pressable
+                    onPress={() => setShowNewBuyerForm(false)}
+                    className="flex-1 py-3.5 bg-gray-200 rounded-xl items-center"
+                  >
+                    <Text className="text-gray-700 font-semibold">Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleCreateBuyer}
+                    className="flex-1 py-3.5 bg-blue-600 rounded-xl items-center"
+                  >
+                    <Text className="text-white font-semibold">Create</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </ScrollView>
+          )}
+        </View>
+      </Modal>
+
+      {/* IMEI Modal */}
+      <Modal
+        visible={showIMEIModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowIMEIModal(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          className="flex-1 bg-gray-50"
+        >
+          <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
+            <Text className="text-2xl font-bold text-gray-900">Enter IMEI Numbers</Text>
+            <Pressable onPress={() => setShowIMEIModal(false)} className="p-2">
+              <Ionicons name="close" size={28} color="#6b7280" />
+            </Pressable>
+          </View>
+
+          <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
+            <View className="px-5 pt-5">
+              {getDeviceCartItems().map((item) => (
+                <View key={item.id} className="mb-5">
+                  <View className="bg-blue-50 rounded-xl p-3 mb-3">
+                    <Text className="text-blue-900 font-bold">{item.name}</Text>
+                    <Text className="text-blue-700 text-sm">Quantity: {item.quantity}</Text>
+                  </View>
+
+                  {Array.from({ length: item.quantity }).map((_, index) => {
+                    const key = `${item.id}-${index}`;
+                    return (
+                      <View key={key} className="bg-white rounded-2xl p-4 mb-3">
+                        <Text className="text-gray-700 font-semibold mb-3">
+                          Device #{index + 1}
+                        </Text>
+
+                        <Text className="text-gray-600 text-sm font-medium mb-2">IMEI 1 *</Text>
+                        <TextInput
+                          value={imeiInputs[key]?.imei || ""}
+                          onChangeText={(text) => {
+                            setImeiInputs({
+                              ...imeiInputs,
+                              [key]: {
+                                ...imeiInputs[key],
+                                imei: text,
+                                imei2: imeiInputs[key]?.imei2 || "",
+                                serial: imeiInputs[key]?.serial || "",
+                              },
+                            });
+                          }}
+                          placeholder="Enter 15-digit IMEI"
+                          keyboardType="numeric"
+                          maxLength={15}
+                          className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900 mb-3"
+                          placeholderTextColor="#9ca3af"
+                        />
+
+                        <Text className="text-gray-600 text-sm font-medium mb-2">
+                          IMEI 2 (Dual SIM)
+                        </Text>
+                        <TextInput
+                          value={imeiInputs[key]?.imei2 || ""}
+                          onChangeText={(text) => {
+                            setImeiInputs({
+                              ...imeiInputs,
+                              [key]: {
+                                ...imeiInputs[key],
+                                imei: imeiInputs[key]?.imei || "",
+                                imei2: text,
+                                serial: imeiInputs[key]?.serial || "",
+                              },
+                            });
+                          }}
+                          placeholder="Enter 15-digit IMEI (optional)"
+                          keyboardType="numeric"
+                          maxLength={15}
+                          className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900 mb-3"
+                          placeholderTextColor="#9ca3af"
+                        />
+
+                        <Text className="text-gray-600 text-sm font-medium mb-2">
+                          Serial Number
+                        </Text>
+                        <TextInput
+                          value={imeiInputs[key]?.serial || ""}
+                          onChangeText={(text) => {
+                            setImeiInputs({
+                              ...imeiInputs,
+                              [key]: {
+                                ...imeiInputs[key],
+                                imei: imeiInputs[key]?.imei || "",
+                                imei2: imeiInputs[key]?.imei2 || "",
+                                serial: text,
+                              },
+                            });
+                          }}
+                          placeholder="Enter serial number (optional)"
+                          autoCapitalize="characters"
+                          className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900"
+                          placeholderTextColor="#9ca3af"
+                        />
+                      </View>
+                    );
+                  })}
+                </View>
+              ))}
+
+              <Pressable
+                onPress={proceedToPayment}
+                className="bg-blue-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
+              >
+                <Text className="text-white text-lg font-bold">Continue to Payment</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Payment Modal */}
+      <Modal
+        visible={showPaymentModal}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setShowPaymentModal(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          className="flex-1 bg-gray-50"
+        >
+          <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
+            <Text className="text-2xl font-bold text-gray-900">Payment</Text>
+            <Pressable onPress={() => setShowPaymentModal(false)} className="p-2">
+              <Ionicons name="close" size={28} color="#6b7280" />
+            </Pressable>
+          </View>
+
+          <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
+            <View className="px-5 pt-5">
+              {/* Summary */}
+              <View className="bg-white rounded-2xl p-4 mb-5">
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-gray-600">Total Amount:</Text>
+                  <Text className="text-gray-900 font-bold text-xl">
+                    {formatCurrency(getCartTotal())}
+                  </Text>
+                </View>
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-gray-600">Paid:</Text>
+                  <Text className="text-green-600 font-bold text-lg">
+                    {formatCurrency(getTotalPaid())}
+                  </Text>
+                </View>
+                <View className="h-px bg-gray-200 my-2" />
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-gray-900 font-semibold">Remaining:</Text>
+                  <Text className="text-red-600 font-bold text-xl">
+                    {formatCurrency(getCartTotal() - getTotalPaid())}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Payment Method */}
+              <Text className="text-gray-700 font-semibold mb-3">Add Payment</Text>
+              <View className="flex-row gap-2 mb-3">
+                <Pressable
+                  onPress={() => setCurrentPaymentMethod("cash")}
+                  className={`flex-1 py-3 rounded-xl items-center ${
+                    currentPaymentMethod === "cash" ? "bg-green-600" : "bg-white"
+                  }`}
+                >
+                  <Text
+                    className={
+                      currentPaymentMethod === "cash"
+                        ? "text-white font-semibold"
+                        : "text-gray-700"
+                    }
+                  >
+                    Cash
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setCurrentPaymentMethod("mobile_money")}
+                  className={`flex-1 py-3 rounded-xl items-center ${
+                    currentPaymentMethod === "mobile_money" ? "bg-blue-600" : "bg-white"
+                  }`}
+                >
+                  <Text
+                    className={
+                      currentPaymentMethod === "mobile_money"
+                        ? "text-white font-semibold"
+                        : "text-gray-700"
+                    }
+                  >
+                    Mobile Money
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* Amount Input */}
+              <View className="bg-white rounded-2xl p-4 mb-3">
+                <Text className="text-gray-600 font-semibold mb-2">Amount</Text>
+                <View className="flex-row items-center bg-gray-100 rounded-xl px-4">
+                  <Text className="text-gray-500 text-lg font-medium">$</Text>
+                  <TextInput
+                    value={currentPaymentAmount}
+                    onChangeText={setCurrentPaymentAmount}
+                    placeholder="0"
+                    keyboardType="numeric"
+                    className="flex-1 py-3.5 px-2 text-gray-900 text-lg font-semibold"
+                    placeholderTextColor="#9ca3af"
+                  />
+                </View>
+              </View>
+
+              <Pressable
+                onPress={addPayment}
+                className="bg-gray-900 rounded-2xl py-3.5 items-center mb-5 active:opacity-80"
+              >
+                <Text className="text-white text-base font-bold">Add Payment</Text>
+              </Pressable>
+
+              {/* Payments List */}
+              {payments.length > 0 && (
+                <>
+                  <Text className="text-gray-700 font-semibold mb-3">Payments</Text>
+                  <View className="gap-2 mb-5">
+                    {payments.map((payment) => (
+                      <View
+                        key={payment.id}
+                        className="bg-white rounded-xl p-3 flex-row items-center justify-between"
+                      >
+                        <View className="flex-row items-center gap-3">
+                          <View
+                            className={`w-10 h-10 rounded-full items-center justify-center ${
+                              payment.method === "cash" ? "bg-green-100" : "bg-blue-100"
+                            }`}
+                          >
+                            <Ionicons
+                              name={payment.method === "cash" ? "cash" : "phone-portrait"}
+                              size={18}
+                              color={payment.method === "cash" ? "#16a34a" : "#2563eb"}
+                            />
+                          </View>
+                          <View>
+                            <Text className="text-gray-900 font-semibold">
+                              {payment.method === "cash" ? "Cash" : "Mobile Money"}
+                            </Text>
+                            <Text className="text-gray-500 text-sm">
+                              {formatCurrency(payment.amount)}
+                            </Text>
+                          </View>
+                        </View>
+                        <Pressable
+                          onPress={() => removePayment(payment.id)}
+                          className="p-2 bg-red-50 rounded-lg"
+                        >
+                          <Ionicons name="trash-outline" size={16} color="#dc2626" />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              )}
+
+              {/* Complete Sale Button */}
+              <Pressable
+                onPress={completeSale}
+                className="bg-green-600 rounded-2xl py-4 items-center active:opacity-80"
+              >
+                <Text className="text-white text-lg font-bold">Complete Sale</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Error Modal */}
+      <Modal
+        visible={showError}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowError(false)}
+      >
+        <View className="flex-1 bg-black/50 justify-center items-center px-6">
+          <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+            <View className="w-14 h-14 bg-blue-100 rounded-full items-center justify-center self-center mb-4">
+              <Ionicons name="information-circle" size={28} color="#2563eb" />
+            </View>
+            <Text className="text-xl font-bold text-gray-900 text-center mb-2">
+              {errorMessage.includes("successfully") ? "Success" : "Notice"}
+            </Text>
+            <Text className="text-gray-600 text-center mb-6">
+              {errorMessage}
+            </Text>
+            <Pressable
+              onPress={() => setShowError(false)}
+              className="bg-gray-900 rounded-xl py-3.5 items-center active:opacity-80"
+            >
+              <Text className="text-white font-bold text-base">OK</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}

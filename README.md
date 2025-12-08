@@ -1,43 +1,98 @@
 # APPLE BAZAAR
 
-A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI records, inventory, and purchase history with full admin controls.
+A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI records, inventory, purchase history, and includes a full cashier system with split payment support.
 
 ## Features
 
-- **Dashboard**: View today's sales, total sales, revenue stats, and recent transactions
-- **New Sale**: Record sales with buyer info, device details, IMEI numbers, and pricing
-- **Sales History**: Browse all sales grouped by date with search functionality
-- **Customer Management**: Add and manage customer records with contact info
-- **IMEI Tracking**: Record IMEI 1, IMEI 2 (dual SIM), and serial numbers for each device
-- **Admin Panel**: Password-protected inventory management system
-  - Add devices with model, storage, color, condition, quantity, and price
-  - View total inventory value
-  - Adjust quantities with +/- controls
-  - Auto-populate prices from inventory during sales
-  - Real-time stock availability warnings
+### Dashboard
+- View today's sales, total sales, revenue stats, and recent transactions
+- Quick access to Cashier POS system
+- Unpaid orders alert with count
+- Customer overview
+
+### Cashier System
+- **Cashier Login**: Secure login for up to 20 cashier users
+- **Multi-Item Cart**: Add multiple devices and accessories to a single sale
+- **Device Selection**: Browse inventory with real-time stock checking
+- **Accessory Management**: Add accessories to sales (cases, chargers, etc.)
+- **IMEI Tracking**: Individual IMEI entry for each device in the cart (IMEI 1, IMEI 2 for dual SIM, Serial Number)
+- **Flexible Payments**:
+  - Cash payments
+  - Mobile money payments
+  - Split payments (combine multiple payment methods)
+  - Partial payments supported
+- **Payment Status Tracking**:
+  - Paid: Fully paid orders
+  - Unpaid: No payment received
+  - Partial: Partially paid orders
+- **Sales Tracking**: All sales tracked by cashier user
+
+### Unpaid Orders
+- View all unpaid and partially paid orders
+- See amount due for each order
+- Quick access to order details
+- Total unpaid amount summary
+
+### Admin Panel
+- Password-protected access (default: admin123)
+- **Three Management Tabs**:
+  1. **Inventory Management**
+     - Add devices with model, storage, color, condition, quantity, and price
+     - Real-time stock updates with +/- controls
+     - View total inventory value
+     - Delete items from inventory
+  2. **Accessories Management**
+     - Add accessories with name, price, and quantity
+     - Manage accessory stock levels
+     - Track accessory inventory value
+  3. **User Management**
+     - Create up to 20 cashier users
+     - Set username and password for each user
+     - Activate/deactivate user accounts
+     - View all cashier accounts
+
+### Sales Management
+- Record sales with buyer info, device details, IMEI numbers, and pricing
+- Browse all sales grouped by date with search functionality
+- View detailed sale information including payment status
+- Auto-decrement inventory on sale
+
+### Customer Management
+- Add and manage customer records with contact info
+- View customer purchase history
+- Search customers by name or phone
 
 ## App Structure
 
 ```
 src/
 ├── screens/
-│   ├── HomeScreen.tsx       # Dashboard with stats and recent sales
-│   ├── NewSaleScreen.tsx    # Form to record new iPhone sales (with inventory integration)
-│   ├── SalesScreen.tsx      # Sales history list
-│   ├── SaleDetailScreen.tsx # Individual sale details
-│   ├── BuyersScreen.tsx     # Customer list
-│   ├── BuyerDetailScreen.tsx# Customer details and purchase history
-│   ├── AddBuyerScreen.tsx   # Add new customer form
-│   └── AdminScreen.tsx      # Password-protected inventory management
+│   ├── HomeScreen.tsx            # Dashboard with stats and quick actions
+│   ├── CashierLoginScreen.tsx    # Cashier authentication
+│   ├── CashierPOSScreen.tsx      # Full POS interface with cart
+│   ├── UnpaidOrdersScreen.tsx    # View all unpaid/partial orders
+│   ├── NewSaleScreen.tsx         # Legacy single-item sale form
+│   ├── SalesScreen.tsx           # Sales history list
+│   ├── SaleDetailScreen.tsx      # Individual sale details
+│   ├── BuyersScreen.tsx          # Customer list
+│   ├── BuyerDetailScreen.tsx     # Customer details and purchase history
+│   ├── AddBuyerScreen.tsx        # Add new customer form
+│   └── AdminScreen.tsx           # Admin panel with inventory, accessories, and users
 ├── navigation/
-│   └── RootNavigator.tsx    # Tab and stack navigation setup
+│   └── RootNavigator.tsx         # Tab and stack navigation setup
 ├── state/
-│   └── posStore.ts          # Zustand store with AsyncStorage persistence
+│   └── posStore.ts               # Zustand store with AsyncStorage persistence
 └── types/
-    └── pos.ts               # TypeScript types and iPhone models data
+    └── pos.ts                    # TypeScript types and iPhone models data
 ```
 
 ## Data Tracked
+
+### Cashier User
+- Username and password
+- Full name
+- Account status (active/inactive)
+- Creation date
 
 ### Inventory Item
 - iPhone model
@@ -47,16 +102,33 @@ src/
 - Price per unit
 - Last updated timestamp
 
+### Accessory
+- Name (e.g., iPhone Case, Charger, Screen Protector)
+- Price
+- Quantity available
+- Last updated timestamp
+
+### Cart Item
+- Type (device or accessory)
+- Name and price
+- Quantity
+- Device details (model, storage, color, condition, IMEI, serial number)
+
+### Payment
+- Method (cash or mobile money)
+- Amount
+- Timestamp
+
 ### Sales Record
-- Device model (all current iPhone models)
-- Storage capacity and color
-- Condition (New/Refurbished/Used)
-- IMEI 1 and IMEI 2
-- Serial number
-- Sale price
+- Customer information
+- Cashier who processed the sale
+- Cart items (multiple devices/accessories)
+- Total amount
+- Payment records (can have multiple payments)
+- Amount paid and amount due
+- Payment status (paid/unpaid/partial)
 - Date and time
-- Notes
-- Auto-decrement inventory on sale
+- Individual IMEI tracking for each device
 
 ### Customer Record
 - Full name
@@ -65,13 +137,34 @@ src/
 - Physical address
 - Purchase history
 
-## Admin Access
+## Access & Authentication
 
-Default admin password: `admin123`
+### Admin Access
+- Default password: `admin123`
+- Manage inventory, accessories, and cashier users
+- View inventory values and statistics
 
-The admin panel allows authorized users to:
-- Add new inventory items with pricing
-- Update quantities in real-time
-- View total inventory value
-- Delete items from inventory
-- Track stock levels
+### Cashier Access
+- Created by admin (up to 20 users)
+- Each user has unique username and password
+- Can be activated/deactivated by admin
+- All sales tracked by cashier ID
+
+## Payment Features
+
+### Split Payments
+- Add multiple payments to a single order
+- Mix payment methods (cash + mobile money)
+- Track each payment separately
+- Automatically calculate remaining balance
+
+### Payment Status
+- **Paid**: Total amount = amount paid
+- **Unpaid**: No payment received (amount paid = $0)
+- **Partial**: Partial payment received (0 < amount paid < total amount)
+
+### Unpaid Orders Management
+- Dedicated screen for unpaid/partial orders
+- Shows customer info and order details
+- Displays amount due
+- Easy access to complete payment
