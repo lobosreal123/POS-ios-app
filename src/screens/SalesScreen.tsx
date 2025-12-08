@@ -17,13 +17,35 @@ export default function SalesScreen() {
   const filteredSales = useMemo(() => {
     if (!searchQuery) return sales;
     const query = searchQuery.toLowerCase();
-    return sales.filter(
-      (s) =>
+    return sales.filter((s) => {
+      // Search in basic info
+      if (
         s.deviceModel.toLowerCase().includes(query) ||
         s.buyerName.toLowerCase().includes(query) ||
         s.imei.includes(query) ||
-        (s.imei2 && s.imei2.includes(query))
-    );
+        (s.imei2 && s.imei2.includes(query)) ||
+        (s.cashierName && s.cashierName.toLowerCase().includes(query))
+      ) {
+        return true;
+      }
+
+      // Search in all cart items (for multi-item sales)
+      if (s.items && s.items.length > 0) {
+        return s.items.some((item) => {
+          if (item.type === "device" && item.details) {
+            return (
+              item.name.toLowerCase().includes(query) ||
+              (item.details.imei && item.details.imei.includes(query)) ||
+              (item.details.imei2 && item.details.imei2.includes(query)) ||
+              (item.details.serialNumber && item.details.serialNumber.includes(query))
+            );
+          }
+          return false;
+        });
+      }
+
+      return false;
+    });
   }, [sales, searchQuery]);
 
   const formatCurrency = (amount: number) => {
@@ -63,7 +85,7 @@ export default function SalesScreen() {
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Search by model, buyer, or IMEI..."
+            placeholder="Search by model, buyer, cashier, or IMEI..."
             className="flex-1 py-3.5 px-3 text-gray-900"
             placeholderTextColor="#9ca3af"
           />
@@ -100,56 +122,92 @@ export default function SalesScreen() {
 
               {/* Sales for this date */}
               <View className="mx-5 bg-white rounded-2xl overflow-hidden shadow-sm">
-                {daySales.map((sale, index) => (
-                  <Pressable
-                    key={sale.id}
-                    onPress={() => navigation.navigate("SaleDetail", { saleId: sale.id })}
-                    className={`p-4 flex-row items-center active:bg-gray-50 ${
-                      index < daySales.length - 1 ? "border-b border-gray-100" : ""
-                    }`}
-                  >
-                    <View className="w-12 h-12 bg-gray-100 rounded-xl items-center justify-center">
-                      <Ionicons name="phone-portrait-outline" size={24} color="#374151" />
-                    </View>
-                    <View className="flex-1 ml-3">
-                      <Text className="text-gray-900 font-semibold" numberOfLines={1}>
-                        {sale.deviceModel}
-                      </Text>
-                      <Text className="text-gray-500 text-sm mt-0.5">
-                        {sale.buyerName} • {sale.saleTime.slice(0, 5)}
-                      </Text>
-                      <Text className="text-gray-400 text-xs mt-0.5">
-                        IMEI: {sale.imei}
-                      </Text>
-                    </View>
-                    <View className="items-end">
-                      <Text className="text-gray-900 font-bold">
-                        {formatCurrency(sale.price)}
-                      </Text>
-                      <View
-                        className={`mt-1 px-2 py-0.5 rounded ${
-                          sale.condition === "New"
-                            ? "bg-green-100"
-                            : sale.condition === "Refurbished"
-                            ? "bg-blue-100"
-                            : "bg-orange-100"
-                        }`}
-                      >
-                        <Text
-                          className={`text-xs font-medium ${
-                            sale.condition === "New"
-                              ? "text-green-700"
-                              : sale.condition === "Refurbished"
-                              ? "text-blue-700"
-                              : "text-orange-700"
-                          }`}
-                        >
-                          {sale.condition}
-                        </Text>
+                {daySales.map((sale, index) => {
+                  const deviceItems = sale.items?.filter((item) => item.type === "device") || [];
+                  const hasMultipleDevices = deviceItems.length > 1;
+
+                  return (
+                    <Pressable
+                      key={sale.id}
+                      onPress={() => navigation.navigate("SaleDetail", { saleId: sale.id })}
+                      className={`p-4 active:bg-gray-50 ${
+                        index < daySales.length - 1 ? "border-b border-gray-100" : ""
+                      }`}
+                    >
+                      <View className="flex-row items-start">
+                        <View className="w-12 h-12 bg-gray-100 rounded-xl items-center justify-center">
+                          <Ionicons name="phone-portrait-outline" size={24} color="#374151" />
+                        </View>
+                        <View className="flex-1 ml-3">
+                          {/* Main device or first device */}
+                          <Text className="text-gray-900 font-semibold" numberOfLines={1}>
+                            {hasMultipleDevices
+                              ? `${deviceItems.length} Devices`
+                              : sale.deviceModel}
+                          </Text>
+                          <Text className="text-gray-500 text-sm mt-0.5">
+                            {sale.buyerName} • {sale.saleTime.slice(0, 5)}
+                          </Text>
+
+                          {/* Cashier info */}
+                          {sale.cashierName && (
+                            <Text className="text-gray-400 text-xs mt-0.5">
+                              By: {sale.cashierName}
+                            </Text>
+                          )}
+
+                          {/* Show all devices with IMEI */}
+                          {hasMultipleDevices ? (
+                            <View className="mt-2">
+                              {deviceItems.map((device, idx) => (
+                                <Text key={idx} className="text-gray-400 text-xs mt-0.5">
+                                  {idx + 1}. {device.name}
+                                  {device.details?.imei && ` • IMEI: ${device.details.imei.slice(0, 8)}...`}
+                                </Text>
+                              ))}
+                            </View>
+                          ) : (
+                            <Text className="text-gray-400 text-xs mt-0.5">
+                              IMEI: {sale.imei.slice(0, 10)}...
+                            </Text>
+                          )}
+                        </View>
+                        <View className="items-end ml-2">
+                          <Text className="text-gray-900 font-bold">
+                            {formatCurrency(sale.totalAmount || sale.price)}
+                          </Text>
+                          {sale.paymentStatus && (
+                            <View
+                              className={`mt-1 px-2 py-0.5 rounded ${
+                                sale.paymentStatus === "paid"
+                                  ? "bg-green-100"
+                                  : sale.paymentStatus === "partial"
+                                  ? "bg-yellow-100"
+                                  : "bg-red-100"
+                              }`}
+                            >
+                              <Text
+                                className={`text-xs font-medium ${
+                                  sale.paymentStatus === "paid"
+                                    ? "text-green-700"
+                                    : sale.paymentStatus === "partial"
+                                    ? "text-yellow-700"
+                                    : "text-red-700"
+                                }`}
+                              >
+                                {sale.paymentStatus === "paid"
+                                  ? "Paid"
+                                  : sale.paymentStatus === "partial"
+                                  ? "Partial"
+                                  : "Unpaid"}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
                       </View>
-                    </View>
-                  </Pressable>
-                ))}
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
           )}

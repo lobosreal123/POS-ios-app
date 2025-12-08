@@ -696,6 +696,24 @@ export default function CashierPOSScreen() {
               ))}
             </View>
           )}
+
+          {/* Checkout Button - Right below cart */}
+          {cart.length > 0 && selectedBuyer && (
+            <View className="mt-4">
+              <Pressable
+                onPress={proceedToIMEI}
+                className="bg-green-600 rounded-2xl p-4 items-center active:opacity-80 shadow-lg"
+              >
+                <View className="flex-row items-center">
+                  <Ionicons name="card-outline" size={22} color="white" />
+                  <Text className="text-white text-lg font-bold ml-2">Proceed to Checkout</Text>
+                </View>
+                <Text className="text-green-100 text-sm mt-1">
+                  Total: {formatCurrency(getCartTotal())}
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
         {/* Add Items Buttons */}
@@ -778,18 +796,6 @@ export default function CashierPOSScreen() {
                 </View>
               ))}
             </View>
-          </View>
-        )}
-
-        {/* Checkout Button */}
-        {cart.length > 0 && selectedBuyer && (
-          <View className="px-5 pt-5">
-            <Pressable
-              onPress={proceedToIMEI}
-              className="bg-green-600 rounded-2xl p-4 items-center active:opacity-80"
-            >
-              <Text className="text-white text-lg font-bold">Proceed to Checkout</Text>
-            </Pressable>
           </View>
         )}
       </ScrollView>

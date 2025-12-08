@@ -178,6 +178,131 @@ export const iPhoneModels: DeviceTemplate[] = [
     colorOptions: ["Midnight", "Starlight", "Blue", "Pink", "Green", "Red"],
   },
   {
+    model: "iPhone 13 Pro Max",
+    storageOptions: ["128GB", "256GB", "512GB", "1TB"],
+    colorOptions: ["Graphite", "Gold", "Silver", "Sierra Blue", "Alpine Green"],
+  },
+  {
+    model: "iPhone 13 Pro",
+    storageOptions: ["128GB", "256GB", "512GB", "1TB"],
+    colorOptions: ["Graphite", "Gold", "Silver", "Sierra Blue", "Alpine Green"],
+  },
+  {
+    model: "iPhone 13 Mini",
+    storageOptions: ["128GB", "256GB", "512GB"],
+    colorOptions: ["Midnight", "Starlight", "Blue", "Pink", "Green", "Red"],
+  },
+  {
+    model: "iPhone 12",
+    storageOptions: ["64GB", "128GB", "256GB"],
+    colorOptions: ["Black", "White", "Red", "Green", "Blue", "Purple"],
+  },
+  {
+    model: "iPhone 12 Pro Max",
+    storageOptions: ["128GB", "256GB", "512GB"],
+    colorOptions: ["Graphite", "Silver", "Gold", "Pacific Blue"],
+  },
+  {
+    model: "iPhone 12 Pro",
+    storageOptions: ["128GB", "256GB", "512GB"],
+    colorOptions: ["Graphite", "Silver", "Gold", "Pacific Blue"],
+  },
+  {
+    model: "iPhone 12 Mini",
+    storageOptions: ["64GB", "128GB", "256GB"],
+    colorOptions: ["Black", "White", "Red", "Green", "Blue", "Purple"],
+  },
+  {
+    model: "iPhone 11",
+    storageOptions: ["64GB", "128GB", "256GB"],
+    colorOptions: ["Black", "White", "Red", "Green", "Yellow", "Purple"],
+  },
+  {
+    model: "iPhone 11 Pro Max",
+    storageOptions: ["64GB", "256GB", "512GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold", "Midnight Green"],
+  },
+  {
+    model: "iPhone 11 Pro",
+    storageOptions: ["64GB", "256GB", "512GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold", "Midnight Green"],
+  },
+  {
+    model: "iPhone XR",
+    storageOptions: ["64GB", "128GB", "256GB"],
+    colorOptions: ["Black", "White", "Red", "Yellow", "Blue", "Coral"],
+  },
+  {
+    model: "iPhone XS Max",
+    storageOptions: ["64GB", "256GB", "512GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold"],
+  },
+  {
+    model: "iPhone XS",
+    storageOptions: ["64GB", "256GB", "512GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold"],
+  },
+  {
+    model: "iPhone X",
+    storageOptions: ["64GB", "256GB"],
+    colorOptions: ["Space Gray", "Silver"],
+  },
+  {
+    model: "iPhone 8 Plus",
+    storageOptions: ["64GB", "128GB", "256GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold"],
+  },
+  {
+    model: "iPhone 8",
+    storageOptions: ["64GB", "128GB", "256GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold"],
+  },
+  {
+    model: "iPhone 7 Plus",
+    storageOptions: ["32GB", "128GB", "256GB"],
+    colorOptions: ["Black", "Jet Black", "Silver", "Gold", "Rose Gold"],
+  },
+  {
+    model: "iPhone 7",
+    storageOptions: ["32GB", "128GB", "256GB"],
+    colorOptions: ["Black", "Jet Black", "Silver", "Gold", "Rose Gold"],
+  },
+  {
+    model: "iPhone 6S Plus",
+    storageOptions: ["32GB", "128GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold", "Rose Gold"],
+  },
+  {
+    model: "iPhone 6S",
+    storageOptions: ["32GB", "128GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold", "Rose Gold"],
+  },
+  {
+    model: "iPhone 6 Plus",
+    storageOptions: ["16GB", "64GB", "128GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold"],
+  },
+  {
+    model: "iPhone 6",
+    storageOptions: ["16GB", "64GB", "128GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold"],
+  },
+  {
+    model: "iPhone SE (2nd Gen)",
+    storageOptions: ["64GB", "128GB", "256GB"],
+    colorOptions: ["Black", "White", "Red"],
+  },
+  {
+    model: "iPhone SE (1st Gen)",
+    storageOptions: ["16GB", "32GB", "64GB", "128GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold", "Rose Gold"],
+  },
+  {
+    model: "iPhone 5S",
+    storageOptions: ["16GB", "32GB", "64GB"],
+    colorOptions: ["Space Gray", "Silver", "Gold"],
+  },
+  {
     model: "iPhone SE (3rd Gen)",
     storageOptions: ["64GB", "128GB", "256GB"],
     colorOptions: ["Midnight", "Starlight", "Red"],
