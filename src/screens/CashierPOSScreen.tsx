@@ -407,6 +407,32 @@ export default function CashierPOSScreen() {
       paymentStatus = "paid";
     }
 
+    // Update cart items with IMEI data before saving
+    // For devices with multiple quantities, expand them into individual items with their own IMEIs
+    const cartWithIMEI = cart.flatMap((cartItem) => {
+      if (cartItem.type === "device" && cartItem.quantity > 0) {
+        // For multi-quantity device items, create separate items for each unit with its IMEI
+        const expandedItems = [];
+        for (let i = 0; i < cartItem.quantity; i++) {
+          const imeiKey = `${cartItem.id}-${i}`;
+          const imeiData = imeiInputs[imeiKey];
+          expandedItems.push({
+            ...cartItem,
+            quantity: 1, // Each expanded item has quantity 1
+            id: `${cartItem.id}-unit-${i}`, // Unique ID for each unit
+            details: {
+              ...cartItem.details,
+              imei: imeiData?.imei || "",
+              imei2: imeiData?.imei2 || "",
+              serialNumber: imeiData?.serial || "",
+            },
+          });
+        }
+        return expandedItems;
+      }
+      return [cartItem]; // Accessories stay as is
+    });
+
     const now = new Date();
     const sale: Sale = {
       id: uuidv4(),
@@ -428,7 +454,7 @@ export default function CashierPOSScreen() {
       storage: deviceItems.length > 0 ? deviceItems[0].details?.storage || "N/A" : "N/A",
       condition: (deviceItems.length > 0 ? deviceItems[0].details?.condition : "New") as "New" | "Refurbished" | "Used",
       price: deviceItems.length > 0 ? deviceItems[0].price : 0,
-      items: cart,
+      items: cartWithIMEI,
       totalAmount,
       payments,
       amountPaid,

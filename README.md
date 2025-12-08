@@ -6,6 +6,13 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
 
 ### December 2025 - Latest Release
 
+**Multi-Device IMEI Display Fixed** 📱
+- IMEI now displays correctly for multi-device sales in Sales History
+- Each device in a multi-item purchase shows its own IMEI
+- Previously only single-device orders showed IMEI; now all orders display complete IMEI information
+- Each device unit is tracked individually with its unique IMEI
+- Search includes all IMEIs from all devices in multi-device sales
+
 **iPhone IMEI Fields Streamlined** 📱
 - iPhone models now only require IMEI 1 entry
 - IMEI 2 and Serial Number fields hidden for all iPhone models
