@@ -24,6 +24,8 @@ export default function NewSaleScreen() {
   const buyers = usePOSStore((s) => s.buyers);
   const addSale = usePOSStore((s) => s.addSale);
   const addBuyer = usePOSStore((s) => s.addBuyer);
+  const getInventoryItem = usePOSStore((s) => s.getInventoryItem);
+  const decreaseInventory = usePOSStore((s) => s.decreaseInventory);
 
   // Buyer selection
   const [selectedBuyer, setSelectedBuyer] = useState<Buyer | null>(null);
@@ -52,6 +54,21 @@ export default function NewSaleScreen() {
   const [notes, setNotes] = useState("");
 
   const selectedDevice = iPhoneModels.find((d) => d.model === selectedModel);
+
+  // Get inventory item for selected device configuration
+  const inventoryItem = useMemo(() => {
+    if (selectedModel && selectedStorage && selectedColor && condition) {
+      return getInventoryItem(selectedModel, selectedStorage, selectedColor, condition);
+    }
+    return undefined;
+  }, [selectedModel, selectedStorage, selectedColor, condition, getInventoryItem]);
+
+  // Auto-populate price when inventory item is found
+  useMemo(() => {
+    if (inventoryItem && !price) {
+      setPrice(inventoryItem.price.toString());
+    }
+  }, [inventoryItem]);
 
   const filteredBuyers = useMemo(() => {
     if (!buyerSearch) return buyers;
@@ -113,11 +130,28 @@ export default function NewSaleScreen() {
       return;
     }
 
+    // Check inventory
+    if (inventoryItem && inventoryItem.quantity === 0) {
+      Alert.alert(
+        "Out of Stock",
+        "This device is out of stock. Do you want to continue anyway?",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Continue", onPress: () => completeSale() },
+        ]
+      );
+      return;
+    }
+
+    completeSale();
+  };
+
+  const completeSale = () => {
     const now = new Date();
     const sale: Sale = {
       id: uuidv4(),
-      buyerId: selectedBuyer.id,
-      buyerName: selectedBuyer.name,
+      buyerId: selectedBuyer!.id,
+      buyerName: selectedBuyer!.name,
       deviceModel: selectedModel,
       imei: imei.trim(),
       imei2: imei2.trim() || undefined,
@@ -132,6 +166,12 @@ export default function NewSaleScreen() {
     };
 
     addSale(sale);
+
+    // Decrease inventory if item exists
+    if (inventoryItem && inventoryItem.quantity > 0) {
+      decreaseInventory(selectedModel, selectedStorage, selectedColor, condition);
+    }
+
     navigation.goBack();
   };
 
@@ -475,6 +515,49 @@ export default function NewSaleScreen() {
           <Text className="text-lg font-bold text-gray-900 mb-3">Sale Details</Text>
 
           <View className="bg-white rounded-2xl p-4">
+            {/* Inventory Status */}
+            {inventoryItem && (
+              <View
+                className={`mb-4 p-3 rounded-xl flex-row items-center justify-between ${
+                  inventoryItem.quantity > 5
+                    ? "bg-green-50"
+                    : inventoryItem.quantity > 0
+                    ? "bg-yellow-50"
+                    : "bg-red-50"
+                }`}
+              >
+                <View className="flex-row items-center gap-2">
+                  <Ionicons
+                    name={inventoryItem.quantity > 0 ? "checkmark-circle" : "alert-circle"}
+                    size={20}
+                    color={inventoryItem.quantity > 0 ? "#16a34a" : "#dc2626"}
+                  />
+                  <Text
+                    className={`font-semibold ${
+                      inventoryItem.quantity > 5
+                        ? "text-green-700"
+                        : inventoryItem.quantity > 0
+                        ? "text-yellow-700"
+                        : "text-red-700"
+                    }`}
+                  >
+                    {inventoryItem.quantity > 0 ? "In Stock" : "Out of Stock"}
+                  </Text>
+                </View>
+                <Text
+                  className={`font-bold ${
+                    inventoryItem.quantity > 5
+                      ? "text-green-700"
+                      : inventoryItem.quantity > 0
+                      ? "text-yellow-700"
+                      : "text-red-700"
+                  }`}
+                >
+                  {inventoryItem.quantity} available
+                </Text>
+              </View>
+            )}
+
             <Text className="text-gray-600 text-sm font-medium mb-2">Price *</Text>
             <View className="flex-row items-center bg-gray-100 rounded-xl px-4">
               <Text className="text-gray-500 text-lg font-medium">$</Text>
@@ -487,6 +570,11 @@ export default function NewSaleScreen() {
                 placeholderTextColor="#9ca3af"
               />
             </View>
+            {inventoryItem && (
+              <Text className="text-gray-400 text-xs mt-1 ml-1">
+                Suggested: ${inventoryItem.price}
+              </Text>
+            )}
 
             <Text className="text-gray-600 text-sm font-medium mb-2 mt-4">Notes</Text>
             <TextInput

@@ -7,6 +7,17 @@ export interface Buyer {
   createdAt: string;
 }
 
+export interface InventoryItem {
+  id: string;
+  model: string;
+  storage: string;
+  color: string;
+  condition: "New" | "Refurbished" | "Used";
+  quantity: number;
+  price: number;
+  lastUpdated: string;
+}
+
 export interface Sale {
   id: string;
   buyerId: string;

@@ -41,7 +41,7 @@ export default function HomeScreen() {
     <View className="flex-1 bg-gray-50">
       {/* Header */}
       <View className="px-5 pt-12 pb-3">
-        <Text className="text-3xl font-bold text-gray-900">iPhone Shop</Text>
+        <Text className="text-3xl font-bold text-gray-900">APPLE BAZAAR</Text>
         <Text className="text-base text-gray-500 mt-1">Point of Sale</Text>
       </View>
 

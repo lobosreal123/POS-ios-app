@@ -10,6 +10,7 @@ import SaleDetailScreen from "../screens/SaleDetailScreen";
 import BuyersScreen from "../screens/BuyersScreen";
 import BuyerDetailScreen from "../screens/BuyerDetailScreen";
 import AddBuyerScreen from "../screens/AddBuyerScreen";
+import AdminScreen from "../screens/AdminScreen";
 
 export type RootStackParamList = {
   MainTabs: undefined;
@@ -23,6 +24,7 @@ export type TabParamList = {
   Home: undefined;
   Sales: undefined;
   Buyers: undefined;
+  Admin: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -73,6 +75,15 @@ function TabNavigator() {
         options={{
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="people" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Admin"
+        component={AdminScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="settings" size={size} color={color} />
           ),
         }}
       />
