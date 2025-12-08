@@ -107,17 +107,25 @@ export default function CashierPOSScreen() {
   };
 
   const addToCart = (item: CartItem) => {
-    setCart([...cart, item]);
+    console.log("Adding item to cart:", item);
+    setCart((prevCart) => {
+      const newCart = [...prevCart, item];
+      console.log("New cart:", newCart);
+      return newCart;
+    });
   };
 
   const removeFromCart = (itemId: string) => {
-    setCart(cart.filter((item) => item.id !== itemId));
+    console.log("Removing item from cart:", itemId);
+    setCart((prevCart) => prevCart.filter((item) => item.id !== itemId));
   };
 
   const updateCartItemQuantity = (itemId: string, delta: number) => {
-    setCart(cart.map((item) => {
+    console.log("Updating quantity for item:", itemId, "delta:", delta);
+    setCart((prevCart) => prevCart.map((item) => {
       if (item.id === itemId) {
         const newQuantity = item.quantity + delta;
+        console.log("Old quantity:", item.quantity, "New quantity:", newQuantity);
         if (newQuantity < 1) return item;
         return { ...item, quantity: newQuantity };
       }
@@ -126,6 +134,9 @@ export default function CashierPOSScreen() {
   };
 
   const handleAddDevice = () => {
+    console.log("handleAddDevice called");
+    console.log("Selected:", selectedModel, selectedStorage, selectedColor, selectedCondition);
+
     if (!selectedModel || !selectedStorage || !selectedColor) {
       showErrorModal("Please select model, storage, and color");
       return;
@@ -138,6 +149,8 @@ export default function CashierPOSScreen() {
         i.color === selectedColor &&
         i.condition === selectedCondition
     );
+
+    console.log("Found inventory item:", inventoryItem);
 
     if (!inventoryItem) {
       showErrorModal("Device not found in inventory");
@@ -163,16 +176,24 @@ export default function CashierPOSScreen() {
       },
     };
 
+    console.log("Adding cart item:", cartItem);
     addToCart(cartItem);
-    setShowAddDevice(false);
-    setSelectedModel("");
-    setSelectedStorage("");
-    setSelectedColor("");
-    setSelectedCondition("New");
+
+    // Close modal and reset form after a small delay to ensure state updates
+    setTimeout(() => {
+      setShowAddDevice(false);
+      setSelectedModel("");
+      setSelectedStorage("");
+      setSelectedColor("");
+      setSelectedCondition("New");
+    }, 100);
   };
 
   const handleAddAccessory = (accessoryToAdd?: Accessory) => {
+    console.log("handleAddAccessory called with:", accessoryToAdd);
     const accessory = accessoryToAdd || accessories.find((a) => a.id === selectedAccessoryId);
+
+    console.log("Accessory found:", accessory);
 
     if (!accessory) {
       showErrorModal("Please select an accessory");
@@ -192,9 +213,14 @@ export default function CashierPOSScreen() {
       quantity: 1,
     };
 
+    console.log("Adding accessory to cart:", cartItem);
     addToCart(cartItem);
-    setShowAddAccessory(false);
-    setSelectedAccessoryId("");
+
+    // Close modal and reset after delay
+    setTimeout(() => {
+      setShowAddAccessory(false);
+      setSelectedAccessoryId("");
+    }, 100);
   };
 
   const handleCreateBuyer = () => {
@@ -473,9 +499,9 @@ export default function CashierPOSScreen() {
               <Text className="text-gray-400 mt-3">Cart is empty</Text>
             </View>
           ) : (
-            <View className="gap-3">
-              {cart.map((item) => (
-                <View key={item.id} className="bg-white rounded-2xl p-4">
+            <View>
+              {cart.map((item, index) => (
+                <View key={item.id} className={`bg-white rounded-2xl p-4 ${index < cart.length - 1 ? 'mb-3' : ''}`}>
                   <View className="flex-row items-start justify-between mb-3">
                     <View className="flex-1">
                       <View className="flex-row items-center gap-2">
@@ -539,10 +565,10 @@ export default function CashierPOSScreen() {
         </View>
 
         {/* Add Items Buttons */}
-        <View className="px-5 pt-5 gap-3">
+        <View className="px-5 pt-5">
           <Pressable
             onPress={() => setShowAddDevice(true)}
-            className="bg-blue-600 rounded-2xl p-4 flex-row items-center justify-center active:opacity-80"
+            className="bg-blue-600 rounded-2xl p-4 flex-row items-center justify-center active:opacity-80 mb-3"
           >
             <Ionicons name="phone-portrait" size={22} color="white" />
             <Text className="text-white text-base font-semibold ml-2">Add Device</Text>
