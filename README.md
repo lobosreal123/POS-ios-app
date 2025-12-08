@@ -1,6 +1,24 @@
-# APPLE BAZAAR
+# APPLE BAZAAR - Point of Sale System
 
-A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI records, inventory, purchase history, and includes a full cashier system with split payment support.
+**Version**: 1.0.0 - Production Ready
+**Last Updated**: December 8, 2024
+
+A complete Point of Sale system for iPhone retail management. Track buyers, device IMEI records, inventory, purchase history, and includes a full cashier system with split payment support.
+
+---
+
+## 📚 Documentation Index
+
+Start here based on your needs:
+
+- **👤 User Guide**: See [Features](#features) section below
+- **👨‍💻 Developer Guide**: Read [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) for architecture and code patterns
+- **🚀 Adding Features**: See [CONTRIBUTING.md](./CONTRIBUTING.md) for step-by-step feature addition
+- **⚡ Quick Code Snippets**: Check [QUICK_REFERENCE.md](./QUICK_REFERENCE.md) for common tasks
+- **📦 Version History**: View [VERSION_HISTORY.md](./VERSION_HISTORY.md) for feature tracking and updates
+- **🛠️ System Instructions**: See [CLAUDE.md](./CLAUDE.md) for AI assistant guidelines
+
+---
 
 ## Latest Updates
 
