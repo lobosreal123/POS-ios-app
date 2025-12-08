@@ -122,8 +122,11 @@ export default function CashierPOSScreen() {
   };
 
   const handleClosePOS = () => {
-    // Navigate directly to MainTabs (dashboard) without logging out
-    navigation.navigate("MainTabs");
+    // Reset navigation stack to MainTabs to avoid double-stacked screens
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "MainTabs" }],
+    });
   };
 
   const getCartTotal = () => {
