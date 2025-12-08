@@ -24,6 +24,14 @@ Start here based on your needs:
 
 ### December 2025 - Latest Release
 
+**Smart IMEI Entry with Auto-Advance** ⚡
+- Cursor automatically focuses on first IMEI field when entering device identifiers
+- Auto-advances to next device's IMEI field after entering 15 digits
+- Seamless flow for multiple device purchases without manual navigation
+- Cursor skips optional IMEI 2 and Serial Number fields (only required IMEI 1)
+- Faster checkout process with intelligent field navigation
+- Reduces data entry time significantly for bulk sales
+
 **Multi-Device IMEI Display Fixed** 📱
 - IMEI now displays correctly for multi-device sales in Sales History
 - Each device in a multi-item purchase shows its own IMEI

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, createRef } from "react";
 import {
   View,
   Text,
@@ -75,6 +75,7 @@ export default function CashierPOSScreen() {
   // IMEI form
   const [imeiInputs, setImeiInputs] = useState<{ [key: string]: { imei: string; imei2: string; serial: string } }>({});
   const [currentIMEIIndex, setCurrentIMEIIndex] = useState(0);
+  const imeiRefs = useRef<{ [key: string]: TextInput | null }>({});
 
   // Payment form
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -96,6 +97,20 @@ export default function CashierPOSScreen() {
     }
   }, [currentCashier, navigation]);
 
+  // Focus first IMEI field when modal opens
+  useEffect(() => {
+    if (showIMEIModal) {
+      const deviceItems = getDeviceCartItems();
+      if (deviceItems.length > 0) {
+        const firstKey = `${deviceItems[0].id}-0`;
+        // Delay to ensure modal is fully rendered
+        setTimeout(() => {
+          imeiRefs.current[firstKey]?.focus();
+        }, 300);
+      }
+    }
+  }, [showIMEIModal]);
+
   const showErrorModal = (message: string) => {
     setErrorMessage(message);
     setShowError(true);
@@ -112,6 +127,23 @@ export default function CashierPOSScreen() {
 
   const getDeviceCartItems = () => {
     return cart.filter((item) => item.type === "device");
+  };
+
+  const getNextIMEIFieldKey = (currentKey: string) => {
+    const deviceItems = getDeviceCartItems();
+    const allKeys: string[] = [];
+
+    deviceItems.forEach((item) => {
+      for (let i = 0; i < item.quantity; i++) {
+        allKeys.push(`${item.id}-${i}`);
+      }
+    });
+
+    const currentIndex = allKeys.indexOf(currentKey);
+    if (currentIndex >= 0 && currentIndex < allKeys.length - 1) {
+      return allKeys[currentIndex + 1];
+    }
+    return null;
   };
 
   const getTotalPaid = () => {
@@ -1291,6 +1323,9 @@ export default function CashierPOSScreen() {
 
                         <Text className="text-gray-600 text-sm font-medium mb-2">IMEI 1 *</Text>
                         <TextInput
+                          ref={(ref) => {
+                            imeiRefs.current[key] = ref;
+                          }}
                           value={imeiInputs[key]?.imei || ""}
                           onChangeText={(text) => {
                             setImeiInputs({
@@ -1302,12 +1337,23 @@ export default function CashierPOSScreen() {
                                 serial: imeiInputs[key]?.serial || "",
                               },
                             });
+
+                            // Auto-advance when 15 digits entered
+                            if (text.length === 15) {
+                              const nextKey = getNextIMEIFieldKey(key);
+                              if (nextKey) {
+                                setTimeout(() => {
+                                  imeiRefs.current[nextKey]?.focus();
+                                }, 100);
+                              }
+                            }
                           }}
                           placeholder="Enter 15-digit IMEI"
                           keyboardType="numeric"
                           maxLength={15}
                           className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900 mb-3"
                           placeholderTextColor="#9ca3af"
+                          autoFocus={index === 0 && item === getDeviceCartItems()[0]}
                         />
 
                         {/* IMEI 2 - Only for non-iPhone items */}
