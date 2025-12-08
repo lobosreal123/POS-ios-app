@@ -73,8 +73,8 @@ export default function SaleDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}
       >
-      {/* Devices Section */}
-      {sale.items && sale.items.length > 0 ? (
+        {/* Devices Section */}
+        {sale.items && sale.items.length > 0 ? (
         <View className="mx-5 mt-5">
           <Text className="text-lg font-bold text-gray-900 mb-3">
             Devices ({sale.items.filter((i) => i.type === "device").length})
@@ -268,8 +268,8 @@ export default function SaleDetailScreen() {
         </View>
       )}
 
-      {/* Payment Information */}
-      {sale.payments && sale.payments.length > 0 && (
+        {/* Payment Information */}
+        {sale.payments && sale.payments.length > 0 && (
         <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
           <Text className="text-lg font-bold text-gray-900 mb-4">Payment Details</Text>
 
@@ -326,8 +326,8 @@ export default function SaleDetailScreen() {
         </View>
       )}
 
-      {/* Sale Date & Time */}
-      <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
+        {/* Sale Date & Time */}
+        <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
         <Text className="text-lg font-bold text-gray-900 mb-4">Sale Information</Text>
 
         <View className="flex-row mb-3">
@@ -360,8 +360,8 @@ export default function SaleDetailScreen() {
         )}
       </View>
 
-      {/* Buyer Info */}
-      <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
+        {/* Buyer Info */}
+        <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
         <Text className="text-lg font-bold text-gray-900 mb-4">Customer</Text>
 
         <Pressable
@@ -381,8 +381,8 @@ export default function SaleDetailScreen() {
         </Pressable>
       </View>
 
-      {/* Delete Button */}
-      <View className="mx-5 mt-6">
+        {/* Delete Button */}
+        <View className="mx-5 mt-6">
         <Pressable
           onPress={handleDelete}
           className="bg-red-50 rounded-2xl py-4 items-center active:opacity-80"
@@ -390,7 +390,7 @@ export default function SaleDetailScreen() {
           <Text className="text-red-600 font-semibold">Delete Sale Record</Text>
         </Pressable>
       </View>
-    </ScrollView>
+      </ScrollView>
 
     {/* Admin Password Modal */}
     <Modal
