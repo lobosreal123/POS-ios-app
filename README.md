@@ -6,6 +6,15 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
 
 ### December 2025 - Latest Release
 
+**Custom Items in Cashier POS** 🛍️
+- All custom items (created in Admin Panel) now appear in the device selection
+- "OTHER ITEMS" section shows all non-iPhone inventory
+- Easy one-tap selection of any custom item
+- Shows item storage, color, and stock availability
+- Item details card displays configuration for selected custom item
+- Perfect for selling iPads, MacBooks, accessories, or any other products
+- Seamlessly integrated with iPhone models in the same selection interface
+
 **Improved IMEI Display in Sales History** 🔍
 - IMEI is now the primary device identifier
 - Sales History shows full IMEI numbers (not truncated)

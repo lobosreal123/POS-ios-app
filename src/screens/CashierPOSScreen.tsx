@@ -82,6 +82,8 @@ export default function CashierPOSScreen() {
   const [currentPaymentAmount, setCurrentPaymentAmount] = useState("");
 
   const selectedDevice = iPhoneModels.find((d) => d.model === selectedModel);
+  const isCustomItem = !selectedDevice && selectedModel; // It's a custom item if not an iPhone model
+  const customItem = isCustomItem ? inventory.find((item) => item.model === selectedModel) : null;
 
   // Handle navigation when cashier is not logged in
   useEffect(() => {
@@ -838,6 +840,7 @@ export default function CashierPOSScreen() {
               {showModelPicker && (
                 <View className="bg-white rounded-2xl mb-3 max-h-64 overflow-hidden">
                   <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                    {/* iPhone Models */}
                     {iPhoneModels.map((device) => (
                       <Pressable
                         key={device.model}
@@ -859,6 +862,42 @@ export default function CashierPOSScreen() {
                           }
                         >
                           {device.model}
+                        </Text>
+                      </Pressable>
+                    ))}
+
+                    {/* Divider */}
+                    {inventory.length > 0 && (
+                      <View className="border-t-2 border-gray-200 px-4 py-2">
+                        <Text className="text-xs font-bold text-gray-500">OTHER ITEMS</Text>
+                      </View>
+                    )}
+
+                    {/* Custom Items from Inventory */}
+                    {inventory.map((item) => (
+                      <Pressable
+                        key={`custom-${item.id}`}
+                        onPress={() => {
+                          setSelectedModel(item.model);
+                          setSelectedStorage(item.storage);
+                          setSelectedColor(item.color);
+                          setShowModelPicker(false);
+                        }}
+                        className={`p-4 border-b border-gray-100 ${
+                          selectedModel === item.model ? "bg-blue-50" : ""
+                        }`}
+                      >
+                        <Text
+                          className={
+                            selectedModel === item.model
+                              ? "text-blue-600 font-semibold"
+                              : "text-gray-900"
+                          }
+                        >
+                          {item.model} ({item.storage}, {item.color})
+                        </Text>
+                        <Text className="text-gray-500 text-xs mt-1">
+                          {item.quantity > 0 ? `${item.quantity} in stock` : "Out of stock"}
                         </Text>
                       </Pressable>
                     ))}
@@ -899,6 +938,31 @@ export default function CashierPOSScreen() {
                         </Pressable>
                       );
                     })}
+                  </View>
+                </View>
+              )}
+
+              {/* Custom Item Info */}
+              {isCustomItem && customItem && (
+                <View className="mb-3">
+                  <View className="bg-blue-50 rounded-2xl p-4 border border-blue-200">
+                    <Text className="text-gray-600 font-semibold mb-2">Item Details</Text>
+                    <View className="gap-2">
+                      <View className="flex-row justify-between">
+                        <Text className="text-gray-600">Storage:</Text>
+                        <Text className="text-gray-900 font-semibold">{customItem.storage}</Text>
+                      </View>
+                      <View className="flex-row justify-between">
+                        <Text className="text-gray-600">Color:</Text>
+                        <Text className="text-gray-900 font-semibold">{customItem.color}</Text>
+                      </View>
+                      <View className="flex-row justify-between">
+                        <Text className="text-gray-600">In Stock:</Text>
+                        <Text className={`font-semibold ${customItem.quantity > 0 ? "text-green-600" : "text-red-600"}`}>
+                          {customItem.quantity}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 </View>
               )}
