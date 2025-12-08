@@ -79,73 +79,254 @@ export default function SaleDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}
       >
-      {/* Device Card */}
-      <View className="mx-5 mt-5 bg-white rounded-2xl p-5 shadow-sm">
-        <View className="flex-row items-center mb-4">
-          <View className="w-14 h-14 bg-gray-100 rounded-2xl items-center justify-center">
-            <Ionicons name="phone-portrait" size={28} color="#374151" />
+      {/* Devices Section */}
+      {sale.items && sale.items.length > 0 ? (
+        // Multi-item sale - show all devices
+        <View className="mx-5 mt-5">
+          <Text className="text-lg font-bold text-gray-900 mb-3">
+            Devices ({sale.items.filter((i) => i.type === "device").length})
+          </Text>
+          {sale.items
+            .filter((item) => item.type === "device")
+            .map((item, index) => (
+              <View key={index} className="bg-white rounded-2xl p-5 shadow-sm mb-3">
+                <View className="flex-row items-center mb-4">
+                  <View className="w-14 h-14 bg-gray-100 rounded-2xl items-center justify-center">
+                    <Ionicons name="phone-portrait" size={28} color="#374151" />
+                  </View>
+                  <View className="flex-1 ml-4">
+                    <Text className="text-xl font-bold text-gray-900">{item.name}</Text>
+                    <Text className="text-gray-500 mt-0.5">
+                      {item.details?.storage} • {item.details?.color}
+                    </Text>
+                  </View>
+                </View>
+
+                {item.details?.condition && (
+                  <View
+                    className={`self-start px-3 py-1.5 rounded-lg mb-4 ${
+                      item.details.condition === "New"
+                        ? "bg-green-100"
+                        : item.details.condition === "Refurbished"
+                        ? "bg-blue-100"
+                        : "bg-orange-100"
+                    }`}
+                  >
+                    <Text
+                      className={`font-semibold ${
+                        item.details.condition === "New"
+                          ? "text-green-700"
+                          : item.details.condition === "Refurbished"
+                          ? "text-blue-700"
+                          : "text-orange-700"
+                      }`}
+                    >
+                      {item.details.condition}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Device Identifiers */}
+                <View className="border-t border-gray-100 pt-4">
+                  <Text className="text-sm font-semibold text-gray-700 mb-3">
+                    Device Identifiers
+                  </Text>
+
+                  {item.details?.imei && (
+                    <View className="mb-3">
+                      <Text className="text-gray-500 text-sm">IMEI 1</Text>
+                      <Text className="text-gray-900 font-mono text-base mt-1">
+                        {item.details.imei}
+                      </Text>
+                    </View>
+                  )}
+
+                  {item.details?.imei2 && (
+                    <View className="mb-3">
+                      <Text className="text-gray-500 text-sm">IMEI 2</Text>
+                      <Text className="text-gray-900 font-mono text-base mt-1">
+                        {item.details.imei2}
+                      </Text>
+                    </View>
+                  )}
+
+                  {item.details?.serialNumber && (
+                    <View className="mb-3">
+                      <Text className="text-gray-500 text-sm">Serial Number</Text>
+                      <Text className="text-gray-900 font-mono text-base mt-1">
+                        {item.details.serialNumber}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Price */}
+                <View className="mt-4 pt-4 border-t border-gray-100">
+                  <Text className="text-gray-500 text-sm">Price</Text>
+                  <Text className="text-2xl font-bold text-gray-900 mt-1">
+                    {formatCurrency(item.price * item.quantity)}
+                  </Text>
+                </View>
+              </View>
+            ))}
+
+          {/* Accessories if any */}
+          {sale.items.filter((i) => i.type === "accessory").length > 0 && (
+            <>
+              <Text className="text-lg font-bold text-gray-900 mb-3 mt-2">
+                Accessories ({sale.items.filter((i) => i.type === "accessory").length})
+              </Text>
+              {sale.items
+                .filter((item) => item.type === "accessory")
+                .map((item, index) => (
+                  <View key={index} className="bg-white rounded-2xl p-4 shadow-sm mb-3">
+                    <View className="flex-row items-center justify-between">
+                      <View className="flex-1">
+                        <Text className="text-base font-semibold text-gray-900">
+                          {item.name}
+                        </Text>
+                        <Text className="text-gray-500 text-sm mt-1">
+                          Qty: {item.quantity}
+                        </Text>
+                      </View>
+                      <Text className="text-lg font-bold text-gray-900">
+                        {formatCurrency(item.price * item.quantity)}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+            </>
+          )}
+        </View>
+      ) : (
+        // Legacy single-device sale
+        <>
+          <View className="mx-5 mt-5 bg-white rounded-2xl p-5 shadow-sm">
+            <View className="flex-row items-center mb-4">
+              <View className="w-14 h-14 bg-gray-100 rounded-2xl items-center justify-center">
+                <Ionicons name="phone-portrait" size={28} color="#374151" />
+              </View>
+              <View className="flex-1 ml-4">
+                <Text className="text-xl font-bold text-gray-900">{sale.deviceModel}</Text>
+                <Text className="text-gray-500 mt-0.5">
+                  {sale.storage} • {sale.color}
+                </Text>
+              </View>
+            </View>
+
+            <View
+              className={`self-start px-3 py-1.5 rounded-lg ${
+                sale.condition === "New"
+                  ? "bg-green-100"
+                  : sale.condition === "Refurbished"
+                  ? "bg-blue-100"
+                  : "bg-orange-100"
+              }`}
+            >
+              <Text
+                className={`font-semibold ${
+                  sale.condition === "New"
+                    ? "text-green-700"
+                    : sale.condition === "Refurbished"
+                    ? "text-blue-700"
+                    : "text-orange-700"
+                }`}
+              >
+                {sale.condition}
+              </Text>
+            </View>
+
+            <View className="mt-5 pt-5 border-t border-gray-100">
+              <Text className="text-gray-500 text-sm">Sale Price</Text>
+              <Text className="text-3xl font-bold text-gray-900 mt-1">
+                {formatCurrency(sale.price)}
+              </Text>
+            </View>
           </View>
-          <View className="flex-1 ml-4">
-            <Text className="text-xl font-bold text-gray-900">{sale.deviceModel}</Text>
-            <Text className="text-gray-500 mt-0.5">
-              {sale.storage} • {sale.color}
+
+          {/* IMEI Info */}
+          <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
+            <Text className="text-lg font-bold text-gray-900 mb-4">Device Identifiers</Text>
+
+            <View className="mb-4">
+              <Text className="text-gray-500 text-sm">IMEI 1</Text>
+              <Text className="text-gray-900 font-mono text-lg mt-1">{sale.imei}</Text>
+            </View>
+
+            {sale.imei2 && (
+              <View className="mb-4">
+                <Text className="text-gray-500 text-sm">IMEI 2</Text>
+                <Text className="text-gray-900 font-mono text-lg mt-1">{sale.imei2}</Text>
+              </View>
+            )}
+
+            {sale.serialNumber && (
+              <View>
+                <Text className="text-gray-500 text-sm">Serial Number</Text>
+                <Text className="text-gray-900 font-mono text-lg mt-1">{sale.serialNumber}</Text>
+              </View>
+            )}
+          </View>
+        </>
+      )}
+
+      {/* Payment Information */}
+      {sale.payments && sale.payments.length > 0 && (
+        <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
+          <Text className="text-lg font-bold text-gray-900 mb-4">Payment Details</Text>
+
+          <View className="mb-3">
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="text-gray-500 text-sm">Total Amount</Text>
+              <Text className="text-gray-900 font-bold">
+                {formatCurrency(sale.totalAmount || sale.price)}
+              </Text>
+            </View>
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="text-gray-500 text-sm">Amount Paid</Text>
+              <Text className="text-green-600 font-bold">
+                {formatCurrency(sale.amountPaid || 0)}
+              </Text>
+            </View>
+            {sale.amountDue && sale.amountDue > 0 && (
+              <View className="flex-row items-center justify-between">
+                <Text className="text-gray-500 text-sm">Amount Due</Text>
+                <Text className="text-red-600 font-bold">
+                  {formatCurrency(sale.amountDue)}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View className="border-t border-gray-100 pt-3 mt-3">
+            <Text className="text-sm font-semibold text-gray-700 mb-3">
+              Payment Methods Used
             </Text>
+            {sale.payments.map((payment, index) => (
+              <View
+                key={payment.id}
+                className={`flex-row items-center justify-between ${
+                  index < sale.payments!.length - 1 ? "mb-2" : ""
+                }`}
+              >
+                <View className="flex-row items-center">
+                  <Ionicons
+                    name={payment.method === "cash" ? "cash" : "phone-portrait"}
+                    size={16}
+                    color="#6b7280"
+                  />
+                  <Text className="text-gray-700 ml-2">
+                    {payment.method === "cash" ? "Cash" : "Mobile Money"}
+                  </Text>
+                </View>
+                <Text className="text-gray-900 font-semibold">
+                  {formatCurrency(payment.amount)}
+                </Text>
+              </View>
+            ))}
           </View>
         </View>
-
-        <View
-          className={`self-start px-3 py-1.5 rounded-lg ${
-            sale.condition === "New"
-              ? "bg-green-100"
-              : sale.condition === "Refurbished"
-              ? "bg-blue-100"
-              : "bg-orange-100"
-          }`}
-        >
-          <Text
-            className={`font-semibold ${
-              sale.condition === "New"
-                ? "text-green-700"
-                : sale.condition === "Refurbished"
-                ? "text-blue-700"
-                : "text-orange-700"
-            }`}
-          >
-            {sale.condition}
-          </Text>
-        </View>
-
-        <View className="mt-5 pt-5 border-t border-gray-100">
-          <Text className="text-gray-500 text-sm">Sale Price</Text>
-          <Text className="text-3xl font-bold text-gray-900 mt-1">
-            {formatCurrency(sale.price)}
-          </Text>
-        </View>
-      </View>
-
-      {/* IMEI Info */}
-      <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
-        <Text className="text-lg font-bold text-gray-900 mb-4">Device Identifiers</Text>
-
-        <View className="mb-4">
-          <Text className="text-gray-500 text-sm">IMEI 1</Text>
-          <Text className="text-gray-900 font-mono text-lg mt-1">{sale.imei}</Text>
-        </View>
-
-        {sale.imei2 && (
-          <View className="mb-4">
-            <Text className="text-gray-500 text-sm">IMEI 2</Text>
-            <Text className="text-gray-900 font-mono text-lg mt-1">{sale.imei2}</Text>
-          </View>
-        )}
-
-        {sale.serialNumber && (
-          <View>
-            <Text className="text-gray-500 text-sm">Serial Number</Text>
-            <Text className="text-gray-900 font-mono text-lg mt-1">{sale.serialNumber}</Text>
-          </View>
-        )}
-      </View>
+      )}
 
       {/* Sale Date & Time */}
       <View className="mx-5 mt-4 bg-white rounded-2xl p-5 shadow-sm">
@@ -165,6 +346,13 @@ export default function SaleDetailScreen() {
             </Text>
           </View>
         </View>
+
+        {sale.cashierName && (
+          <View className="mb-3">
+            <Text className="text-gray-500 text-sm">Cashier</Text>
+            <Text className="text-gray-900 font-medium mt-1">{sale.cashierName}</Text>
+          </View>
+        )}
 
         {sale.notes && (
           <View className="mt-3 pt-3 border-t border-gray-100">

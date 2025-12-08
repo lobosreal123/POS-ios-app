@@ -12,7 +12,7 @@ import { usePOSStore } from "../state/posStore";
 import { InventoryItem, Accessory, CashierUser, iPhoneModels } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
 
-type AdminTab = "inventory" | "accessories" | "users";
+type AdminTab = "inventory" | "accessories" | "users" | "custom";
 
 export default function AdminScreen() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -54,6 +54,14 @@ export default function AdminScreen() {
   const [userUsername, setUserUsername] = useState("");
   const [userPassword, setUserPassword] = useState("");
 
+  // Custom item form state
+  const [customModel, setCustomModel] = useState("");
+  const [customStorage, setCustomStorage] = useState("");
+  const [customColor, setCustomColor] = useState("");
+  const [customCondition, setCustomCondition] = useState<"New" | "Refurbished" | "Used">("New");
+  const [customQuantity, setCustomQuantity] = useState("");
+  const [customPrice, setCustomPrice] = useState("");
+
   // Error modal
   const [errorMessage, setErrorMessage] = useState("");
   const [showError, setShowError] = useState(false);
@@ -92,6 +100,12 @@ export default function AdminScreen() {
     setUserFullName("");
     setUserUsername("");
     setUserPassword("");
+    setCustomModel("");
+    setCustomStorage("");
+    setCustomColor("");
+    setCustomCondition("New");
+    setCustomQuantity("");
+    setCustomPrice("");
   };
 
   const handleAddInventory = () => {
@@ -185,6 +199,45 @@ export default function AdminScreen() {
     addCashier(newUser);
     setShowAddModal(false);
     resetForms();
+  };
+
+  const handleAddCustomItem = () => {
+    if (!customModel.trim()) {
+      showErrorModal("Please enter device model name");
+      return;
+    }
+    if (!customStorage.trim()) {
+      showErrorModal("Please enter storage capacity");
+      return;
+    }
+    if (!customColor.trim()) {
+      showErrorModal("Please enter color");
+      return;
+    }
+    if (!customQuantity || parseInt(customQuantity) < 1) {
+      showErrorModal("Please enter valid quantity");
+      return;
+    }
+    if (!customPrice || parseFloat(customPrice) <= 0) {
+      showErrorModal("Please enter valid price");
+      return;
+    }
+
+    const newItem: InventoryItem = {
+      id: uuidv4(),
+      model: customModel.trim(),
+      storage: customStorage.trim(),
+      color: customColor.trim(),
+      condition: customCondition,
+      quantity: parseInt(customQuantity),
+      price: parseFloat(customPrice),
+      lastUpdated: new Date().toISOString(),
+    };
+
+    addInventoryItem(newItem);
+    setShowAddModal(false);
+    resetForms();
+    showErrorModal("Custom item added successfully!");
   };
 
   const formatCurrency = (amount: number) => {
