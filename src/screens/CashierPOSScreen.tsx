@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -72,6 +72,17 @@ export default function CashierPOSScreen() {
   const [currentPaymentAmount, setCurrentPaymentAmount] = useState("");
 
   const selectedDevice = iPhoneModels.find((d) => d.model === selectedModel);
+
+  // Handle navigation when cashier is not logged in
+  useEffect(() => {
+    if (!currentCashier) {
+      // Use setTimeout to avoid navigation during render
+      const timer = setTimeout(() => {
+        navigation.goBack();
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [currentCashier, navigation]);
 
   const showErrorModal = (message: string) => {
     setErrorMessage(message);
@@ -369,8 +380,8 @@ export default function CashierPOSScreen() {
 
   const filteredBuyers = buyers.filter(
     (b) =>
-      b.name.toLowerCase().includes(buyerSearch.toLowerCase()) ||
-      b.phone.includes(buyerSearch)
+      b.name?.toLowerCase().includes(buyerSearch.toLowerCase()) ||
+      b.phone?.includes(buyerSearch)
   );
 
   const formatCurrency = (amount: number) => {
@@ -381,8 +392,8 @@ export default function CashierPOSScreen() {
     }).format(amount);
   };
 
+  // Don't render if no cashier (useEffect will handle navigation)
   if (!currentCashier) {
-    navigation.goBack();
     return null;
   }
 
