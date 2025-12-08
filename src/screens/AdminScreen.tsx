@@ -5,26 +5,36 @@ import {
   TextInput,
   Pressable,
   ScrollView,
-  Alert,
   Modal,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { usePOSStore } from "../state/posStore";
-import { InventoryItem, iPhoneModels } from "../types/pos";
+import { InventoryItem, Accessory, CashierUser, iPhoneModels } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
+
+type AdminTab = "inventory" | "accessories" | "users";
 
 export default function AdminScreen() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
+  const [activeTab, setActiveTab] = useState<AdminTab>("inventory");
   const [showAddModal, setShowAddModal] = useState(false);
 
   const inventory = usePOSStore((s) => s.inventory);
+  const accessories = usePOSStore((s) => s.accessories);
+  const cashiers = usePOSStore((s) => s.cashiers);
   const verifyAdminPassword = usePOSStore((s) => s.verifyAdminPassword);
   const addInventoryItem = usePOSStore((s) => s.addInventoryItem);
   const updateInventoryItem = usePOSStore((s) => s.updateInventoryItem);
   const deleteInventoryItem = usePOSStore((s) => s.deleteInventoryItem);
+  const addAccessory = usePOSStore((s) => s.addAccessory);
+  const updateAccessory = usePOSStore((s) => s.updateAccessory);
+  const deleteAccessory = usePOSStore((s) => s.deleteAccessory);
+  const addCashier = usePOSStore((s) => s.addCashier);
+  const updateCashier = usePOSStore((s) => s.updateCashier);
+  const deleteCashier = usePOSStore((s) => s.deleteCashier);
 
-  // Add item form state
+  // Inventory form state
   const [selectedModel, setSelectedModel] = useState("");
   const [showModelPicker, setShowModelPicker] = useState(false);
   const [selectedStorage, setSelectedStorage] = useState("");
@@ -33,14 +43,33 @@ export default function AdminScreen() {
   const [quantity, setQuantity] = useState("");
   const [price, setPrice] = useState("");
 
+  // Accessory form state
+  const [accessoryName, setAccessoryName] = useState("");
+  const [accessoryPrice, setAccessoryPrice] = useState("");
+  const [accessoryQuantity, setAccessoryQuantity] = useState("");
+
+  // User form state
+  const [userFullName, setUserFullName] = useState("");
+  const [userUsername, setUserUsername] = useState("");
+  const [userPassword, setUserPassword] = useState("");
+
+  // Error modal
+  const [errorMessage, setErrorMessage] = useState("");
+  const [showError, setShowError] = useState(false);
+
   const selectedDevice = iPhoneModels.find((d) => d.model === selectedModel);
+
+  const showErrorModal = (message: string) => {
+    setErrorMessage(message);
+    setShowError(true);
+  };
 
   const handleLogin = () => {
     if (verifyAdminPassword(passwordInput)) {
       setIsAuthenticated(true);
       setPasswordInput("");
     } else {
-      Alert.alert("Access Denied", "Incorrect password");
+      showErrorModal("Incorrect password");
     }
   };
 
@@ -49,26 +78,32 @@ export default function AdminScreen() {
     setPasswordInput("");
   };
 
-  const resetForm = () => {
+  const resetForms = () => {
     setSelectedModel("");
     setSelectedStorage("");
     setSelectedColor("");
     setCondition("New");
     setQuantity("");
     setPrice("");
+    setAccessoryName("");
+    setAccessoryPrice("");
+    setAccessoryQuantity("");
+    setUserFullName("");
+    setUserUsername("");
+    setUserPassword("");
   };
 
-  const handleAddItem = () => {
+  const handleAddInventory = () => {
     if (!selectedModel || !selectedStorage || !selectedColor) {
-      Alert.alert("Required Fields", "Please select model, storage, and color");
+      showErrorModal("Please select model, storage, and color");
       return;
     }
     if (!quantity || isNaN(Number(quantity)) || Number(quantity) < 1) {
-      Alert.alert("Invalid Quantity", "Please enter a valid quantity");
+      showErrorModal("Please enter a valid quantity");
       return;
     }
     if (!price || isNaN(Number(price)) || Number(price) < 1) {
-      Alert.alert("Invalid Price", "Please enter a valid price");
+      showErrorModal("Please enter a valid price");
       return;
     }
 
@@ -85,24 +120,70 @@ export default function AdminScreen() {
 
     addInventoryItem(newItem);
     setShowAddModal(false);
-    resetForm();
+    resetForms();
   };
 
-  const handleUpdateQuantity = (item: InventoryItem, delta: number) => {
-    const newQuantity = item.quantity + delta;
-    if (newQuantity < 0) return;
-    updateInventoryItem(item.id, { quantity: newQuantity });
+  const handleAddAccessory = () => {
+    if (!accessoryName.trim()) {
+      showErrorModal("Please enter accessory name");
+      return;
+    }
+    if (!accessoryPrice || isNaN(Number(accessoryPrice)) || Number(accessoryPrice) < 1) {
+      showErrorModal("Please enter a valid price");
+      return;
+    }
+    if (!accessoryQuantity || isNaN(Number(accessoryQuantity)) || Number(accessoryQuantity) < 1) {
+      showErrorModal("Please enter a valid quantity");
+      return;
+    }
+
+    const newAccessory: Accessory = {
+      id: uuidv4(),
+      name: accessoryName.trim(),
+      price: Number(accessoryPrice),
+      quantity: Number(accessoryQuantity),
+      lastUpdated: new Date().toISOString(),
+    };
+
+    addAccessory(newAccessory);
+    setShowAddModal(false);
+    resetForms();
   };
 
-  const handleDelete = (item: InventoryItem) => {
-    Alert.alert("Delete Item", "Remove this item from inventory?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => deleteInventoryItem(item.id),
-      },
-    ]);
+  const handleAddUser = () => {
+    if (cashiers.length >= 20) {
+      showErrorModal("Maximum 20 cashier users allowed");
+      return;
+    }
+    if (!userFullName.trim()) {
+      showErrorModal("Please enter full name");
+      return;
+    }
+    if (!userUsername.trim() || userUsername.length < 3) {
+      showErrorModal("Username must be at least 3 characters");
+      return;
+    }
+    if (!userPassword.trim() || userPassword.length < 4) {
+      showErrorModal("Password must be at least 4 characters");
+      return;
+    }
+    if (cashiers.some((c) => c.username === userUsername.trim())) {
+      showErrorModal("Username already exists");
+      return;
+    }
+
+    const newUser: CashierUser = {
+      id: uuidv4(),
+      fullName: userFullName.trim(),
+      username: userUsername.trim(),
+      password: userPassword.trim(),
+      createdAt: new Date().toISOString(),
+      isActive: true,
+    };
+
+    addCashier(newUser);
+    setShowAddModal(false);
+    resetForms();
   };
 
   const formatCurrency = (amount: number) => {
@@ -117,6 +198,10 @@ export default function AdminScreen() {
     return inventory.reduce((acc, item) => acc + item.price * item.quantity, 0);
   };
 
+  const getTotalAccessoriesValue = () => {
+    return accessories.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  };
+
   if (!isAuthenticated) {
     return (
       <View className="flex-1 bg-gray-50 justify-center px-5">
@@ -128,7 +213,7 @@ export default function AdminScreen() {
             Admin Access
           </Text>
           <Text className="text-gray-500 text-center mb-6">
-            Enter password to manage inventory
+            Enter password to access admin panel
           </Text>
 
           <TextInput
@@ -159,7 +244,9 @@ export default function AdminScreen() {
       <View className="px-5 pt-12 pb-3 flex-row items-center justify-between">
         <View>
           <Text className="text-3xl font-bold text-gray-900">Admin Panel</Text>
-          <Text className="text-base text-gray-500 mt-1">Inventory Management</Text>
+          <Text className="text-base text-gray-500 mt-1">
+            {activeTab === "inventory" ? "Inventory Management" : activeTab === "accessories" ? "Accessories" : "Cashier Users"}
+          </Text>
         </View>
         <Pressable
           onPress={handleLogout}
@@ -169,35 +256,111 @@ export default function AdminScreen() {
         </Pressable>
       </View>
 
+      {/* Tabs */}
+      <View className="px-5 mb-3">
+        <View className="flex-row gap-2 bg-gray-200 rounded-xl p-1">
+          <Pressable
+            onPress={() => setActiveTab("inventory")}
+            className={`flex-1 py-2.5 rounded-lg items-center ${
+              activeTab === "inventory" ? "bg-white" : ""
+            }`}
+          >
+            <Text
+              className={`font-semibold text-sm ${
+                activeTab === "inventory" ? "text-gray-900" : "text-gray-500"
+              }`}
+            >
+              Inventory
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setActiveTab("accessories")}
+            className={`flex-1 py-2.5 rounded-lg items-center ${
+              activeTab === "accessories" ? "bg-white" : ""
+            }`}
+          >
+            <Text
+              className={`font-semibold text-sm ${
+                activeTab === "accessories" ? "text-gray-900" : "text-gray-500"
+              }`}
+            >
+              Accessories
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setActiveTab("users")}
+            className={`flex-1 py-2.5 rounded-lg items-center ${
+              activeTab === "users" ? "bg-white" : ""
+            }`}
+          >
+            <Text
+              className={`font-semibold text-sm ${
+                activeTab === "users" ? "text-gray-900" : "text-gray-500"
+              }`}
+            >
+              Users ({cashiers.length}/20)
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 }}
       >
         {/* Stats */}
-        <View className="px-5 mt-4">
-          <View className="flex-row gap-3">
-            <View className="flex-1 bg-orange-600 rounded-2xl p-4">
-              <View className="w-10 h-10 bg-orange-500 rounded-xl items-center justify-center mb-3">
-                <Ionicons name="cube" size={22} color="white" />
+        {activeTab === "inventory" && (
+          <View className="px-5 mt-2">
+            <View className="flex-row gap-3">
+              <View className="flex-1 bg-orange-600 rounded-2xl p-4">
+                <View className="w-10 h-10 bg-orange-500 rounded-xl items-center justify-center mb-3">
+                  <Ionicons name="cube" size={22} color="white" />
+                </View>
+                <Text className="text-orange-100 text-sm font-medium">Total Items</Text>
+                <Text className="text-white text-2xl font-bold mt-1">
+                  {inventory.reduce((acc, item) => acc + item.quantity, 0)}
+                </Text>
               </View>
-              <Text className="text-orange-100 text-sm font-medium">Total Items</Text>
-              <Text className="text-white text-2xl font-bold mt-1">
-                {inventory.reduce((acc, item) => acc + item.quantity, 0)}
-              </Text>
-            </View>
 
-            <View className="flex-1 bg-green-600 rounded-2xl p-4">
-              <View className="w-10 h-10 bg-green-500 rounded-xl items-center justify-center mb-3">
-                <Ionicons name="cash" size={22} color="white" />
+              <View className="flex-1 bg-green-600 rounded-2xl p-4">
+                <View className="w-10 h-10 bg-green-500 rounded-xl items-center justify-center mb-3">
+                  <Ionicons name="cash" size={22} color="white" />
+                </View>
+                <Text className="text-green-100 text-sm font-medium">Total Value</Text>
+                <Text className="text-white text-2xl font-bold mt-1">
+                  {formatCurrency(getTotalInventoryValue())}
+                </Text>
               </View>
-              <Text className="text-green-100 text-sm font-medium">Total Value</Text>
-              <Text className="text-white text-2xl font-bold mt-1">
-                {formatCurrency(getTotalInventoryValue())}
-              </Text>
             </View>
           </View>
-        </View>
+        )}
+
+        {activeTab === "accessories" && (
+          <View className="px-5 mt-2">
+            <View className="flex-row gap-3">
+              <View className="flex-1 bg-purple-600 rounded-2xl p-4">
+                <View className="w-10 h-10 bg-purple-500 rounded-xl items-center justify-center mb-3">
+                  <Ionicons name="hardware-chip" size={22} color="white" />
+                </View>
+                <Text className="text-purple-100 text-sm font-medium">Total Items</Text>
+                <Text className="text-white text-2xl font-bold mt-1">
+                  {accessories.reduce((acc, item) => acc + item.quantity, 0)}
+                </Text>
+              </View>
+
+              <View className="flex-1 bg-blue-600 rounded-2xl p-4">
+                <View className="w-10 h-10 bg-blue-500 rounded-xl items-center justify-center mb-3">
+                  <Ionicons name="cash" size={22} color="white" />
+                </View>
+                <Text className="text-blue-100 text-sm font-medium">Total Value</Text>
+                <Text className="text-white text-2xl font-bold mt-1">
+                  {formatCurrency(getTotalAccessoriesValue())}
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
 
         {/* Add Button */}
         <View className="px-5 mt-5">
@@ -207,101 +370,255 @@ export default function AdminScreen() {
           >
             <Ionicons name="add-circle" size={22} color="white" />
             <Text className="text-white text-lg font-semibold ml-2">
-              Add Inventory Item
+              {activeTab === "inventory" ? "Add Device" : activeTab === "accessories" ? "Add Accessory" : "Add Cashier User"}
             </Text>
           </Pressable>
         </View>
 
-        {/* Inventory List */}
+        {/* Content */}
         <View className="px-5 mt-5">
-          <Text className="text-xl font-bold text-gray-900 mb-3">Current Inventory</Text>
+          {activeTab === "inventory" && (
+            <>
+              <Text className="text-xl font-bold text-gray-900 mb-3">Current Inventory</Text>
 
-          {inventory.length === 0 ? (
-            <View className="bg-white rounded-2xl p-8 items-center">
-              <Ionicons name="cube-outline" size={48} color="#d1d5db" />
-              <Text className="text-gray-400 mt-3 text-center">
-                No inventory items yet
-              </Text>
-            </View>
-          ) : (
-            <View className="gap-3">
-              {inventory.map((item) => (
-                <View key={item.id} className="bg-white rounded-2xl p-4 shadow-sm">
-                  <View className="flex-row items-start justify-between mb-3">
-                    <View className="flex-1">
-                      <Text className="text-gray-900 font-bold text-lg">
-                        {item.model}
-                      </Text>
-                      <Text className="text-gray-600 mt-1">
-                        {item.storage} • {item.color}
-                      </Text>
-                      <View
-                        className={`self-start mt-2 px-2 py-1 rounded ${
-                          item.condition === "New"
-                            ? "bg-green-100"
-                            : item.condition === "Refurbished"
-                            ? "bg-blue-100"
-                            : "bg-orange-100"
-                        }`}
-                      >
-                        <Text
-                          className={`text-xs font-semibold ${
-                            item.condition === "New"
-                              ? "text-green-700"
-                              : item.condition === "Refurbished"
-                              ? "text-blue-700"
-                              : "text-orange-700"
-                          }`}
-                        >
-                          {item.condition}
-                        </Text>
-                      </View>
-                    </View>
-                    <Pressable
-                      onPress={() => handleDelete(item)}
-                      className="p-2 bg-red-50 rounded-lg"
-                    >
-                      <Ionicons name="trash-outline" size={18} color="#dc2626" />
-                    </Pressable>
-                  </View>
-
-                  <View className="pt-3 border-t border-gray-100 flex-row items-center justify-between">
-                    <View>
-                      <Text className="text-gray-400 text-xs">PRICE</Text>
-                      <Text className="text-gray-900 font-bold text-lg mt-0.5">
-                        {formatCurrency(item.price)}
-                      </Text>
-                    </View>
-
-                    <View className="flex-row items-center gap-3">
-                      <Pressable
-                        onPress={() => handleUpdateQuantity(item, -1)}
-                        className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
-                      >
-                        <Ionicons name="remove" size={20} color="#374151" />
-                      </Pressable>
-                      <View className="px-4 py-2 bg-gray-100 rounded-lg min-w-16 items-center">
-                        <Text className="text-gray-400 text-xs">QTY</Text>
-                        <Text className="text-gray-900 font-bold text-xl">
-                          {item.quantity}
-                        </Text>
-                      </View>
-                      <Pressable
-                        onPress={() => handleUpdateQuantity(item, 1)}
-                        className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
-                      >
-                        <Ionicons name="add" size={20} color="#374151" />
-                      </Pressable>
-                    </View>
-                  </View>
+              {inventory.length === 0 ? (
+                <View className="bg-white rounded-2xl p-8 items-center">
+                  <Ionicons name="cube-outline" size={48} color="#d1d5db" />
+                  <Text className="text-gray-400 mt-3 text-center">
+                    No inventory items yet
+                  </Text>
                 </View>
-              ))}
-            </View>
+              ) : (
+                <View className="gap-3">
+                  {inventory.map((item) => (
+                    <View key={item.id} className="bg-white rounded-2xl p-4 shadow-sm">
+                      <View className="flex-row items-start justify-between mb-3">
+                        <View className="flex-1">
+                          <Text className="text-gray-900 font-bold text-lg">
+                            {item.model}
+                          </Text>
+                          <Text className="text-gray-600 mt-1">
+                            {item.storage} • {item.color}
+                          </Text>
+                          <View
+                            className={`self-start mt-2 px-2 py-1 rounded ${
+                              item.condition === "New"
+                                ? "bg-green-100"
+                                : item.condition === "Refurbished"
+                                ? "bg-blue-100"
+                                : "bg-orange-100"
+                            }`}
+                          >
+                            <Text
+                              className={`text-xs font-semibold ${
+                                item.condition === "New"
+                                  ? "text-green-700"
+                                  : item.condition === "Refurbished"
+                                  ? "text-blue-700"
+                                  : "text-orange-700"
+                              }`}
+                            >
+                              {item.condition}
+                            </Text>
+                          </View>
+                        </View>
+                        <Pressable
+                          onPress={() => deleteInventoryItem(item.id)}
+                          className="p-2 bg-red-50 rounded-lg"
+                        >
+                          <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                        </Pressable>
+                      </View>
+
+                      <View className="pt-3 border-t border-gray-100 flex-row items-center justify-between">
+                        <View>
+                          <Text className="text-gray-400 text-xs">PRICE</Text>
+                          <Text className="text-gray-900 font-bold text-lg mt-0.5">
+                            {formatCurrency(item.price)}
+                          </Text>
+                        </View>
+
+                        <View className="flex-row items-center gap-3">
+                          <Pressable
+                            onPress={() => {
+                              const newQuantity = item.quantity - 1;
+                              if (newQuantity >= 0) {
+                                updateInventoryItem(item.id, { quantity: newQuantity });
+                              }
+                            }}
+                            className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                          >
+                            <Ionicons name="remove" size={20} color="#374151" />
+                          </Pressable>
+                          <View className="px-4 py-2 bg-gray-100 rounded-lg min-w-16 items-center">
+                            <Text className="text-gray-400 text-xs">QTY</Text>
+                            <Text className="text-gray-900 font-bold text-xl">
+                              {item.quantity}
+                            </Text>
+                          </View>
+                          <Pressable
+                            onPress={() =>
+                              updateInventoryItem(item.id, { quantity: item.quantity + 1 })
+                            }
+                            className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                          >
+                            <Ionicons name="add" size={20} color="#374151" />
+                          </Pressable>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
+
+          {activeTab === "accessories" && (
+            <>
+              <Text className="text-xl font-bold text-gray-900 mb-3">Accessories</Text>
+
+              {accessories.length === 0 ? (
+                <View className="bg-white rounded-2xl p-8 items-center">
+                  <Ionicons name="hardware-chip-outline" size={48} color="#d1d5db" />
+                  <Text className="text-gray-400 mt-3 text-center">
+                    No accessories yet
+                  </Text>
+                </View>
+              ) : (
+                <View className="gap-3">
+                  {accessories.map((item) => (
+                    <View key={item.id} className="bg-white rounded-2xl p-4 shadow-sm">
+                      <View className="flex-row items-start justify-between mb-3">
+                        <View className="flex-1">
+                          <Text className="text-gray-900 font-bold text-lg">
+                            {item.name}
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() => deleteAccessory(item.id)}
+                          className="p-2 bg-red-50 rounded-lg"
+                        >
+                          <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                        </Pressable>
+                      </View>
+
+                      <View className="pt-3 border-t border-gray-100 flex-row items-center justify-between">
+                        <View>
+                          <Text className="text-gray-400 text-xs">PRICE</Text>
+                          <Text className="text-gray-900 font-bold text-lg mt-0.5">
+                            {formatCurrency(item.price)}
+                          </Text>
+                        </View>
+
+                        <View className="flex-row items-center gap-3">
+                          <Pressable
+                            onPress={() => {
+                              const newQuantity = item.quantity - 1;
+                              if (newQuantity >= 0) {
+                                updateAccessory(item.id, { quantity: newQuantity });
+                              }
+                            }}
+                            className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                          >
+                            <Ionicons name="remove" size={20} color="#374151" />
+                          </Pressable>
+                          <View className="px-4 py-2 bg-gray-100 rounded-lg min-w-16 items-center">
+                            <Text className="text-gray-400 text-xs">QTY</Text>
+                            <Text className="text-gray-900 font-bold text-xl">
+                              {item.quantity}
+                            </Text>
+                          </View>
+                          <Pressable
+                            onPress={() =>
+                              updateAccessory(item.id, { quantity: item.quantity + 1 })
+                            }
+                            className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                          >
+                            <Ionicons name="add" size={20} color="#374151" />
+                          </Pressable>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
+
+          {activeTab === "users" && (
+            <>
+              <Text className="text-xl font-bold text-gray-900 mb-3">Cashier Users</Text>
+
+              {cashiers.length === 0 ? (
+                <View className="bg-white rounded-2xl p-8 items-center">
+                  <Ionicons name="people-outline" size={48} color="#d1d5db" />
+                  <Text className="text-gray-400 mt-3 text-center">
+                    No cashier users yet
+                  </Text>
+                </View>
+              ) : (
+                <View className="gap-3">
+                  {cashiers.map((user) => (
+                    <View key={user.id} className="bg-white rounded-2xl p-4 shadow-sm">
+                      <View className="flex-row items-center justify-between">
+                        <View className="flex-row items-center flex-1">
+                          <View className="w-12 h-12 bg-blue-100 rounded-full items-center justify-center">
+                            <Text className="text-blue-600 font-bold text-lg">
+                              {user.fullName.charAt(0).toUpperCase()}
+                            </Text>
+                          </View>
+                          <View className="ml-3 flex-1">
+                            <Text className="text-gray-900 font-bold text-base">
+                              {user.fullName}
+                            </Text>
+                            <Text className="text-gray-500 text-sm">@{user.username}</Text>
+                            <View
+                              className={`self-start mt-1 px-2 py-0.5 rounded ${
+                                user.isActive ? "bg-green-100" : "bg-gray-100"
+                              }`}
+                            >
+                              <Text
+                                className={`text-xs font-semibold ${
+                                  user.isActive ? "text-green-700" : "text-gray-500"
+                                }`}
+                              >
+                                {user.isActive ? "Active" : "Inactive"}
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        <View className="flex-row gap-2">
+                          <Pressable
+                            onPress={() =>
+                              updateCashier(user.id, { isActive: !user.isActive })
+                            }
+                            className="p-2 bg-blue-50 rounded-lg"
+                          >
+                            <Ionicons
+                              name={user.isActive ? "pause" : "play"}
+                              size={18}
+                              color="#2563eb"
+                            />
+                          </Pressable>
+                          <Pressable
+                            onPress={() => deleteCashier(user.id)}
+                            className="p-2 bg-red-50 rounded-lg"
+                          >
+                            <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                          </Pressable>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </>
           )}
         </View>
       </ScrollView>
 
-      {/* Add Item Modal */}
+      {/* Add Modal */}
       <Modal
         visible={showAddModal}
         animationType="slide"
@@ -310,11 +627,13 @@ export default function AdminScreen() {
       >
         <View className="flex-1 bg-gray-50">
           <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
-            <Text className="text-2xl font-bold text-gray-900">Add Inventory</Text>
+            <Text className="text-2xl font-bold text-gray-900">
+              {activeTab === "inventory" ? "Add Device" : activeTab === "accessories" ? "Add Accessory" : "Add Cashier User"}
+            </Text>
             <Pressable
               onPress={() => {
                 setShowAddModal(false);
-                resetForm();
+                resetForms();
               }}
               className="p-2"
             >
@@ -327,172 +646,305 @@ export default function AdminScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 40 }}
           >
-            <View className="px-5 pt-5">
-              {/* Model Picker */}
-              <Text className="text-gray-600 font-semibold mb-2 ml-1">iPhone Model</Text>
-              <Pressable
-                onPress={() => setShowModelPicker(!showModelPicker)}
-                className="bg-white rounded-2xl p-4 flex-row items-center justify-between mb-3"
-              >
-                <Text className={selectedModel ? "text-gray-900 font-medium" : "text-gray-400"}>
-                  {selectedModel || "Select model"}
-                </Text>
-                <Ionicons
-                  name={showModelPicker ? "chevron-up" : "chevron-down"}
-                  size={20}
-                  color="#9ca3af"
-                />
-              </Pressable>
+            {activeTab === "inventory" && (
+              <View className="px-5 pt-5">
+                {/* Model Picker */}
+                <Text className="text-gray-600 font-semibold mb-2 ml-1">iPhone Model</Text>
+                <Pressable
+                  onPress={() => setShowModelPicker(!showModelPicker)}
+                  className="bg-white rounded-2xl p-4 flex-row items-center justify-between mb-3"
+                >
+                  <Text className={selectedModel ? "text-gray-900 font-medium" : "text-gray-400"}>
+                    {selectedModel || "Select model"}
+                  </Text>
+                  <Ionicons
+                    name={showModelPicker ? "chevron-up" : "chevron-down"}
+                    size={20}
+                    color="#9ca3af"
+                  />
+                </Pressable>
 
-              {showModelPicker && (
-                <View className="bg-white rounded-2xl mb-3 max-h-64 overflow-hidden">
-                  <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}>
-                    {iPhoneModels.map((device) => (
-                      <Pressable
-                        key={device.model}
-                        onPress={() => {
-                          setSelectedModel(device.model);
-                          setSelectedStorage("");
-                          setSelectedColor("");
-                          setShowModelPicker(false);
-                        }}
-                        className={`p-4 border-b border-gray-100 ${
-                          selectedModel === device.model ? "bg-orange-50" : ""
-                        }`}
-                      >
-                        <Text
-                          className={
-                            selectedModel === device.model
-                              ? "text-orange-600 font-semibold"
-                              : "text-gray-900"
-                          }
+                {showModelPicker && (
+                  <View className="bg-white rounded-2xl mb-3 max-h-64 overflow-hidden">
+                    <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                      {iPhoneModels.map((device) => (
+                        <Pressable
+                          key={device.model}
+                          onPress={() => {
+                            setSelectedModel(device.model);
+                            setSelectedStorage("");
+                            setSelectedColor("");
+                            setShowModelPicker(false);
+                          }}
+                          className={`p-4 border-b border-gray-100 ${
+                            selectedModel === device.model ? "bg-orange-50" : ""
+                          }`}
                         >
-                          {device.model}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
+                          <Text
+                            className={
+                              selectedModel === device.model
+                                ? "text-orange-600 font-semibold"
+                                : "text-gray-900"
+                            }
+                          >
+                            {device.model}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                  </View>
+                )}
 
-              {/* Storage */}
-              {selectedDevice && (
+                {/* Storage */}
+                {selectedDevice && (
+                  <View className="mb-3">
+                    <Text className="text-gray-600 font-semibold mb-2 ml-1">Storage</Text>
+                    <View className="flex-row flex-wrap gap-2">
+                      {selectedDevice.storageOptions.map((storage) => (
+                        <Pressable
+                          key={storage}
+                          onPress={() => setSelectedStorage(storage)}
+                          className={`px-4 py-2.5 rounded-xl ${
+                            selectedStorage === storage ? "bg-gray-900" : "bg-white"
+                          }`}
+                        >
+                          <Text
+                            className={
+                              selectedStorage === storage
+                                ? "text-white font-semibold"
+                                : "text-gray-700"
+                            }
+                          >
+                            {storage}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                )}
+
+                {/* Color */}
+                {selectedDevice && (
+                  <View className="mb-3">
+                    <Text className="text-gray-600 font-semibold mb-2 ml-1">Color</Text>
+                    <View className="flex-row flex-wrap gap-2">
+                      {selectedDevice.colorOptions.map((color) => (
+                        <Pressable
+                          key={color}
+                          onPress={() => setSelectedColor(color)}
+                          className={`px-4 py-2.5 rounded-xl ${
+                            selectedColor === color ? "bg-gray-900" : "bg-white"
+                          }`}
+                        >
+                          <Text
+                            className={
+                              selectedColor === color
+                                ? "text-white font-semibold"
+                                : "text-gray-700"
+                            }
+                          >
+                            {color}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                )}
+
+                {/* Condition */}
                 <View className="mb-3">
-                  <Text className="text-gray-600 font-semibold mb-2 ml-1">Storage</Text>
-                  <View className="flex-row flex-wrap gap-2">
-                    {selectedDevice.storageOptions.map((storage) => (
+                  <Text className="text-gray-600 font-semibold mb-2 ml-1">Condition</Text>
+                  <View className="flex-row gap-2">
+                    {(["New", "Refurbished", "Used"] as const).map((cond) => (
                       <Pressable
-                        key={storage}
-                        onPress={() => setSelectedStorage(storage)}
-                        className={`px-4 py-2.5 rounded-xl ${
-                          selectedStorage === storage ? "bg-gray-900" : "bg-white"
+                        key={cond}
+                        onPress={() => setCondition(cond)}
+                        className={`flex-1 py-3 rounded-xl items-center ${
+                          condition === cond ? "bg-gray-900" : "bg-white"
                         }`}
                       >
                         <Text
                           className={
-                            selectedStorage === storage
-                              ? "text-white font-semibold"
-                              : "text-gray-700"
+                            condition === cond ? "text-white font-semibold" : "text-gray-700"
                           }
                         >
-                          {storage}
+                          {cond}
                         </Text>
                       </Pressable>
                     ))}
                   </View>
                 </View>
-              )}
 
-              {/* Color */}
-              {selectedDevice && (
-                <View className="mb-3">
-                  <Text className="text-gray-600 font-semibold mb-2 ml-1">Color</Text>
-                  <View className="flex-row flex-wrap gap-2">
-                    {selectedDevice.colorOptions.map((color) => (
-                      <Pressable
-                        key={color}
-                        onPress={() => setSelectedColor(color)}
-                        className={`px-4 py-2.5 rounded-xl ${
-                          selectedColor === color ? "bg-gray-900" : "bg-white"
-                        }`}
-                      >
-                        <Text
-                          className={
-                            selectedColor === color
-                              ? "text-white font-semibold"
-                              : "text-gray-700"
-                          }
-                        >
-                          {color}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
-              )}
-
-              {/* Condition */}
-              <View className="mb-3">
-                <Text className="text-gray-600 font-semibold mb-2 ml-1">Condition</Text>
-                <View className="flex-row gap-2">
-                  {(["New", "Refurbished", "Used"] as const).map((cond) => (
-                    <Pressable
-                      key={cond}
-                      onPress={() => setCondition(cond)}
-                      className={`flex-1 py-3 rounded-xl items-center ${
-                        condition === cond ? "bg-gray-900" : "bg-white"
-                      }`}
-                    >
-                      <Text
-                        className={
-                          condition === cond ? "text-white font-semibold" : "text-gray-700"
-                        }
-                      >
-                        {cond}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-
-              {/* Quantity */}
-              <View className="bg-white rounded-2xl p-4 mb-3">
-                <Text className="text-gray-600 font-semibold mb-2">Quantity</Text>
-                <TextInput
-                  value={quantity}
-                  onChangeText={setQuantity}
-                  placeholder="Enter quantity"
-                  keyboardType="numeric"
-                  className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 text-lg font-semibold"
-                  placeholderTextColor="#9ca3af"
-                />
-              </View>
-
-              {/* Price */}
-              <View className="bg-white rounded-2xl p-4 mb-3">
-                <Text className="text-gray-600 font-semibold mb-2">Price per Unit</Text>
-                <View className="flex-row items-center bg-gray-100 rounded-xl px-4">
-                  <Text className="text-gray-500 text-lg font-medium">$</Text>
+                {/* Quantity */}
+                <View className="bg-white rounded-2xl p-4 mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2">Quantity</Text>
                   <TextInput
-                    value={price}
-                    onChangeText={setPrice}
-                    placeholder="0"
+                    value={quantity}
+                    onChangeText={setQuantity}
+                    placeholder="Enter quantity"
                     keyboardType="numeric"
-                    className="flex-1 py-3.5 px-2 text-gray-900 text-lg font-semibold"
+                    className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 text-lg font-semibold"
                     placeholderTextColor="#9ca3af"
                   />
                 </View>
-              </View>
 
-              {/* Submit Button */}
-              <Pressable
-                onPress={handleAddItem}
-                className="bg-orange-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
-              >
-                <Text className="text-white text-lg font-bold">Add to Inventory</Text>
-              </Pressable>
-            </View>
+                {/* Price */}
+                <View className="bg-white rounded-2xl p-4 mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2">Price per Unit</Text>
+                  <View className="flex-row items-center bg-gray-100 rounded-xl px-4">
+                    <Text className="text-gray-500 text-lg font-medium">$</Text>
+                    <TextInput
+                      value={price}
+                      onChangeText={setPrice}
+                      placeholder="0"
+                      keyboardType="numeric"
+                      className="flex-1 py-3.5 px-2 text-gray-900 text-lg font-semibold"
+                      placeholderTextColor="#9ca3af"
+                    />
+                  </View>
+                </View>
+
+                {/* Submit Button */}
+                <Pressable
+                  onPress={handleAddInventory}
+                  className="bg-orange-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
+                >
+                  <Text className="text-white text-lg font-bold">Add to Inventory</Text>
+                </Pressable>
+              </View>
+            )}
+
+            {activeTab === "accessories" && (
+              <View className="px-5 pt-5">
+                {/* Accessory Name */}
+                <View className="bg-white rounded-2xl p-4 mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2">Accessory Name</Text>
+                  <TextInput
+                    value={accessoryName}
+                    onChangeText={setAccessoryName}
+                    placeholder="e.g., iPhone Case, Charger, Screen Protector"
+                    className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 text-lg"
+                    placeholderTextColor="#9ca3af"
+                  />
+                </View>
+
+                {/* Price */}
+                <View className="bg-white rounded-2xl p-4 mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2">Price</Text>
+                  <View className="flex-row items-center bg-gray-100 rounded-xl px-4">
+                    <Text className="text-gray-500 text-lg font-medium">$</Text>
+                    <TextInput
+                      value={accessoryPrice}
+                      onChangeText={setAccessoryPrice}
+                      placeholder="0"
+                      keyboardType="numeric"
+                      className="flex-1 py-3.5 px-2 text-gray-900 text-lg font-semibold"
+                      placeholderTextColor="#9ca3af"
+                    />
+                  </View>
+                </View>
+
+                {/* Quantity */}
+                <View className="bg-white rounded-2xl p-4 mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2">Quantity</Text>
+                  <TextInput
+                    value={accessoryQuantity}
+                    onChangeText={setAccessoryQuantity}
+                    placeholder="Enter quantity"
+                    keyboardType="numeric"
+                    className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 text-lg font-semibold"
+                    placeholderTextColor="#9ca3af"
+                  />
+                </View>
+
+                {/* Submit Button */}
+                <Pressable
+                  onPress={handleAddAccessory}
+                  className="bg-purple-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
+                >
+                  <Text className="text-white text-lg font-bold">Add Accessory</Text>
+                </Pressable>
+              </View>
+            )}
+
+            {activeTab === "users" && (
+              <View className="px-5 pt-5">
+                {/* Full Name */}
+                <View className="bg-white rounded-2xl p-4 mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2">Full Name</Text>
+                  <TextInput
+                    value={userFullName}
+                    onChangeText={setUserFullName}
+                    placeholder="Enter full name"
+                    className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 text-lg"
+                    placeholderTextColor="#9ca3af"
+                  />
+                </View>
+
+                {/* Username */}
+                <View className="bg-white rounded-2xl p-4 mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2">Username</Text>
+                  <TextInput
+                    value={userUsername}
+                    onChangeText={setUserUsername}
+                    placeholder="Enter username (min 3 chars)"
+                    autoCapitalize="none"
+                    className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 text-lg"
+                    placeholderTextColor="#9ca3af"
+                  />
+                </View>
+
+                {/* Password */}
+                <View className="bg-white rounded-2xl p-4 mb-3">
+                  <Text className="text-gray-600 font-semibold mb-2">Password</Text>
+                  <TextInput
+                    value={userPassword}
+                    onChangeText={setUserPassword}
+                    placeholder="Enter password (min 4 chars)"
+                    secureTextEntry
+                    className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 text-lg"
+                    placeholderTextColor="#9ca3af"
+                  />
+                </View>
+
+                {/* Submit Button */}
+                <Pressable
+                  onPress={handleAddUser}
+                  className="bg-blue-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
+                >
+                  <Text className="text-white text-lg font-bold">Add Cashier User</Text>
+                </Pressable>
+              </View>
+            )}
           </ScrollView>
+        </View>
+      </Modal>
+
+      {/* Error Modal */}
+      <Modal
+        visible={showError}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowError(false)}
+      >
+        <View className="flex-1 bg-black/50 justify-center items-center px-6">
+          <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+            <View className="w-14 h-14 bg-red-100 rounded-full items-center justify-center self-center mb-4">
+              <Ionicons name="alert-circle" size={28} color="#dc2626" />
+            </View>
+            <Text className="text-xl font-bold text-gray-900 text-center mb-2">
+              Error
+            </Text>
+            <Text className="text-gray-600 text-center mb-6">
+              {errorMessage}
+            </Text>
+            <Pressable
+              onPress={() => setShowError(false)}
+              className="bg-gray-900 rounded-xl py-3.5 items-center active:opacity-80"
+            >
+              <Text className="text-white font-bold text-base">OK</Text>
+            </Pressable>
+          </View>
         </View>
       </Modal>
     </View>

@@ -18,6 +18,47 @@ export interface InventoryItem {
   lastUpdated: string;
 }
 
+export interface Accessory {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  lastUpdated: string;
+}
+
+export interface CashierUser {
+  id: string;
+  username: string;
+  password: string;
+  fullName: string;
+  createdAt: string;
+  isActive: boolean;
+}
+
+export interface CartItem {
+  id: string;
+  type: "device" | "accessory";
+  name: string;
+  price: number;
+  quantity: number;
+  details?: {
+    model?: string;
+    storage?: string;
+    color?: string;
+    condition?: string;
+    imei?: string;
+    imei2?: string;
+    serialNumber?: string;
+  };
+}
+
+export interface Payment {
+  id: string;
+  method: "cash" | "mobile_money";
+  amount: number;
+  timestamp: string;
+}
+
 export interface Sale {
   id: string;
   buyerId: string;
@@ -33,6 +74,15 @@ export interface Sale {
   saleDate: string;
   saleTime: string;
   notes?: string;
+  // New fields for cashier system
+  cashierId?: string;
+  cashierName?: string;
+  items?: CartItem[];
+  totalAmount?: number;
+  payments?: Payment[];
+  amountPaid?: number;
+  amountDue?: number;
+  paymentStatus?: "paid" | "unpaid" | "partial";
 }
 
 export interface DeviceTemplate {

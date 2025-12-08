@@ -1,13 +1,16 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Buyer, Sale, InventoryItem } from "../types/pos";
+import { Buyer, Sale, InventoryItem, Accessory, CashierUser } from "../types/pos";
 
 interface POSState {
   buyers: Buyer[];
   sales: Sale[];
   inventory: InventoryItem[];
+  accessories: Accessory[];
+  cashiers: CashierUser[];
   adminPassword: string;
+  currentCashier: CashierUser | null;
 
   // Buyer actions
   addBuyer: (buyer: Buyer) => void;
@@ -20,7 +23,8 @@ interface POSState {
   updateSale: (id: string, updates: Partial<Sale>) => void;
   deleteSale: (id: string) => void;
   getSalesByBuyerId: (buyerId: string) => Sale[];
-  getSaleByImei: (imei: string) => Sale | undefined;
+  getUnpaidSales: () => Sale[];
+  getSalesByCashierId: (cashierId: string) => Sale[];
 
   // Inventory actions
   addInventoryItem: (item: InventoryItem) => void;
@@ -28,6 +32,18 @@ interface POSState {
   deleteInventoryItem: (id: string) => void;
   getInventoryItem: (model: string, storage: string, color: string, condition: string) => InventoryItem | undefined;
   decreaseInventory: (model: string, storage: string, color: string, condition: string) => void;
+
+  // Accessory actions
+  addAccessory: (accessory: Accessory) => void;
+  updateAccessory: (id: string, updates: Partial<Accessory>) => void;
+  deleteAccessory: (id: string) => void;
+
+  // Cashier actions
+  addCashier: (cashier: CashierUser) => void;
+  updateCashier: (id: string, updates: Partial<CashierUser>) => void;
+  deleteCashier: (id: string) => void;
+  verifyCashier: (username: string, password: string) => CashierUser | null;
+  setCurrentCashier: (cashier: CashierUser | null) => void;
 
   // Admin
   verifyAdminPassword: (password: string) => boolean;
@@ -45,7 +61,10 @@ export const usePOSStore = create<POSState>()(
       buyers: [],
       sales: [],
       inventory: [],
+      accessories: [],
+      cashiers: [],
       adminPassword: "admin123",
+      currentCashier: null,
 
       // Buyer actions
       addBuyer: (buyer) => set((state) => ({
@@ -82,8 +101,11 @@ export const usePOSStore = create<POSState>()(
       getSalesByBuyerId: (buyerId) =>
         get().sales.filter((s) => s.buyerId === buyerId),
 
-      getSaleByImei: (imei) =>
-        get().sales.find((s) => s.imei === imei || s.imei2 === imei),
+      getUnpaidSales: () =>
+        get().sales.filter((s) => s.paymentStatus === "unpaid" || s.paymentStatus === "partial"),
+
+      getSalesByCashierId: (cashierId) =>
+        get().sales.filter((s) => s.cashierId === cashierId),
 
       // Inventory actions
       addInventoryItem: (item) => set((state) => ({
@@ -116,6 +138,45 @@ export const usePOSStore = create<POSState>()(
         }
       },
 
+      // Accessory actions
+      addAccessory: (accessory) => set((state) => ({
+        accessories: [accessory, ...state.accessories]
+      })),
+
+      updateAccessory: (id, updates) => set((state) => ({
+        accessories: state.accessories.map((a) =>
+          a.id === id ? { ...a, ...updates, lastUpdated: new Date().toISOString() } : a
+        ),
+      })),
+
+      deleteAccessory: (id) => set((state) => ({
+        accessories: state.accessories.filter((a) => a.id !== id),
+      })),
+
+      // Cashier actions
+      addCashier: (cashier) => set((state) => ({
+        cashiers: [cashier, ...state.cashiers]
+      })),
+
+      updateCashier: (id, updates) => set((state) => ({
+        cashiers: state.cashiers.map((c) =>
+          c.id === id ? { ...c, ...updates } : c
+        ),
+      })),
+
+      deleteCashier: (id) => set((state) => ({
+        cashiers: state.cashiers.filter((c) => c.id !== id),
+      })),
+
+      verifyCashier: (username, password) => {
+        const cashier = get().cashiers.find(
+          (c) => c.username === username && c.password === password && c.isActive
+        );
+        return cashier || null;
+      },
+
+      setCurrentCashier: (cashier) => set({ currentCashier: cashier }),
+
       // Admin
       verifyAdminPassword: (password) => password === get().adminPassword,
 
@@ -128,18 +189,26 @@ export const usePOSStore = create<POSState>()(
       },
 
       getTotalRevenue: () =>
-        get().sales.reduce((acc, s) => acc + s.price, 0),
+        get().sales.reduce((acc, s) => acc + (s.totalAmount || s.price), 0),
 
       getTodaysRevenue: () => {
         const today = new Date().toISOString().split("T")[0];
         return get().sales
           .filter((s) => s.saleDate === today)
-          .reduce((acc, s) => acc + s.price, 0);
+          .reduce((acc, s) => acc + (s.totalAmount || s.price), 0);
       },
     }),
     {
       name: "pos-storage",
       storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({
+        buyers: state.buyers,
+        sales: state.sales,
+        inventory: state.inventory,
+        accessories: state.accessories,
+        cashiers: state.cashiers,
+        adminPassword: state.adminPassword,
+      }),
     }
   )
 );
