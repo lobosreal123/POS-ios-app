@@ -1255,6 +1255,8 @@ export default function CashierPOSScreen() {
 
                   {Array.from({ length: item.quantity }).map((_, index) => {
                     const key = `${item.id}-${index}`;
+                    // Check if this is an iPhone model
+                    const isIphone = iPhoneModels.some((model) => model.model === item.name);
                     return (
                       <View key={key} className="bg-white rounded-2xl p-4 mb-3">
                         <Text className="text-gray-700 font-semibold mb-3">
@@ -1282,50 +1284,60 @@ export default function CashierPOSScreen() {
                           placeholderTextColor="#9ca3af"
                         />
 
-                        <Text className="text-gray-600 text-sm font-medium mb-2">
-                          IMEI 2 (Dual SIM)
-                        </Text>
-                        <TextInput
-                          value={imeiInputs[key]?.imei2 || ""}
-                          onChangeText={(text) => {
-                            setImeiInputs({
-                              ...imeiInputs,
-                              [key]: {
-                                ...imeiInputs[key],
-                                imei: imeiInputs[key]?.imei || "",
-                                imei2: text,
-                                serial: imeiInputs[key]?.serial || "",
-                              },
-                            });
-                          }}
-                          placeholder="Enter 15-digit IMEI (optional)"
-                          keyboardType="numeric"
-                          maxLength={15}
-                          className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900 mb-3"
-                          placeholderTextColor="#9ca3af"
-                        />
+                        {/* IMEI 2 - Only for non-iPhone items */}
+                        {!isIphone && (
+                          <>
+                            <Text className="text-gray-600 text-sm font-medium mb-2">
+                              IMEI 2 (Optional)
+                            </Text>
+                            <TextInput
+                              value={imeiInputs[key]?.imei2 || ""}
+                              onChangeText={(text) => {
+                                setImeiInputs({
+                                  ...imeiInputs,
+                                  [key]: {
+                                    ...imeiInputs[key],
+                                    imei: imeiInputs[key]?.imei || "",
+                                    imei2: text,
+                                    serial: imeiInputs[key]?.serial || "",
+                                  },
+                                });
+                              }}
+                              placeholder="Enter 15-digit IMEI (optional)"
+                              keyboardType="numeric"
+                              maxLength={15}
+                              className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900 mb-3"
+                              placeholderTextColor="#9ca3af"
+                            />
+                          </>
+                        )}
 
-                        <Text className="text-gray-600 text-sm font-medium mb-2">
-                          Serial Number
-                        </Text>
-                        <TextInput
-                          value={imeiInputs[key]?.serial || ""}
-                          onChangeText={(text) => {
-                            setImeiInputs({
-                              ...imeiInputs,
-                              [key]: {
-                                ...imeiInputs[key],
-                                imei: imeiInputs[key]?.imei || "",
-                                imei2: imeiInputs[key]?.imei2 || "",
-                                serial: text,
-                              },
-                            });
-                          }}
-                          placeholder="Enter serial number (optional)"
-                          autoCapitalize="characters"
-                          className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900"
-                          placeholderTextColor="#9ca3af"
-                        />
+                        {/* Serial Number - Only for non-iPhone items */}
+                        {!isIphone && (
+                          <>
+                            <Text className="text-gray-600 text-sm font-medium mb-2">
+                              Serial Number (Optional)
+                            </Text>
+                            <TextInput
+                              value={imeiInputs[key]?.serial || ""}
+                              onChangeText={(text) => {
+                                setImeiInputs({
+                                  ...imeiInputs,
+                                  [key]: {
+                                    ...imeiInputs[key],
+                                    imei: imeiInputs[key]?.imei || "",
+                                    imei2: imeiInputs[key]?.imei2 || "",
+                                    serial: text,
+                                  },
+                                });
+                              }}
+                              placeholder="Enter serial number (optional)"
+                              autoCapitalize="characters"
+                              className="bg-gray-100 rounded-xl px-4 py-3 text-gray-900"
+                              placeholderTextColor="#9ca3af"
+                            />
+                          </>
+                        )}
                       </View>
                     );
                   })}

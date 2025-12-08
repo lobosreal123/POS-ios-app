@@ -6,6 +6,13 @@ A Point of Sale app for an iPhone selling shop that tracks buyers, device IMEI r
 
 ### December 2025 - Latest Release
 
+**iPhone IMEI Fields Streamlined** 📱
+- iPhone models now only require IMEI 1 entry
+- IMEI 2 and Serial Number fields hidden for all iPhone models
+- Custom items retain full IMEI 1, IMEI 2, and Serial Number options
+- Cleaner, faster checkout process for iPhone sales
+- Reduces data entry complexity for the most common products
+
 **Custom Items in Cashier POS** 🛍️
 - All custom items (created in Admin Panel) now appear in the device selection
 - "OTHER ITEMS" section shows all non-iPhone inventory
