@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { usePOSStore } from "../state/posStore";
+import { usePOSStore, PendingCartItem } from "../state/posStore";
 import { RootStackParamList, TabParamList } from "../navigation/RootNavigator";
 import { format } from "date-fns";
 import { CompositeNavigationProp } from "@react-navigation/native";
@@ -27,6 +27,10 @@ export default function HomeScreen() {
   const currency = usePOSStore((s) => s.currency);
   const inventory = usePOSStore((s) => s.inventory);
   const setPendingCartItem = usePOSStore((s) => s.setPendingCartItem);
+  const setPendingCartItems = usePOSStore((s) => s.setPendingCartItems);
+
+  // State for selected items with quantities
+  const [selectedItems, setSelectedItems] = useState<{ [key: string]: number }>({});
 
   const todaysSales = getTodaysSales();
   const todaysRevenue = getTodaysRevenue();
@@ -41,6 +45,55 @@ export default function HomeScreen() {
     setPendingCartItem(device);
     // Navigate to cashier login (which will then go to POS)
     navigation.navigate("CashierLogin");
+  };
+
+  const increaseQuantity = (deviceId: string, maxQty: number) => {
+    setSelectedItems((prev) => {
+      const currentQty = prev[deviceId] || 0;
+      if (currentQty < maxQty) {
+        return { ...prev, [deviceId]: currentQty + 1 };
+      }
+      return prev;
+    });
+  };
+
+  const decreaseQuantity = (deviceId: string) => {
+    setSelectedItems((prev) => {
+      const currentQty = prev[deviceId] || 0;
+      if (currentQty > 0) {
+        const newQty = currentQty - 1;
+        if (newQty === 0) {
+          const { [deviceId]: _, ...rest } = prev;
+          return rest;
+        }
+        return { ...prev, [deviceId]: newQty };
+      }
+      return prev;
+    });
+  };
+
+  const handleAddToCart = () => {
+    const items: PendingCartItem[] = [];
+
+    Object.keys(selectedItems).forEach((deviceId) => {
+      const device = inventory.find((item) => item.id === deviceId);
+      if (device && selectedItems[deviceId] > 0) {
+        items.push({
+          item: device,
+          quantity: selectedItems[deviceId],
+        });
+      }
+    });
+
+    if (items.length > 0) {
+      setPendingCartItems(items);
+      setSelectedItems({});
+      navigation.navigate("CashierLogin");
+    }
+  };
+
+  const getTotalSelectedItems = () => {
+    return Object.values(selectedItems).reduce((sum, qty) => sum + qty, 0);
   };
 
   return (
@@ -235,42 +288,90 @@ export default function HomeScreen() {
               </View>
             ) : (
               <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
-                {availableDevices.map((device, index) => (
-                  <Pressable
-                    key={device.id}
-                    onPress={() => handleDeviceClick(device)}
-                    className={`p-3 active:bg-gray-50 ${
-                      index < availableDevices.length - 1 ? "border-b border-gray-100" : ""
-                    }`}
-                  >
-                    <View className="flex-row items-center">
-                      <View className="w-10 h-10 bg-emerald-100 rounded-lg items-center justify-center">
-                        <Ionicons name="checkmark-circle" size={20} color="#059669" />
+                {availableDevices.map((device, index) => {
+                  const selectedQty = selectedItems[device.id] || 0;
+                  return (
+                    <View
+                      key={device.id}
+                      className={`p-3 ${
+                        index < availableDevices.length - 1 ? "border-b border-gray-100" : ""
+                      }`}
+                    >
+                      <View className="flex-row items-center">
+                        <View className="w-10 h-10 bg-emerald-100 rounded-lg items-center justify-center">
+                          <Ionicons name="checkmark-circle" size={20} color="#059669" />
+                        </View>
+                        <View className="flex-1 ml-2">
+                          <Text style={{ fontFamily: "Inter_600SemiBold" }} className="text-gray-900 text-sm" numberOfLines={1}>
+                            {device.model}
+                          </Text>
+                          <Text style={{ fontFamily: "Inter_400Regular" }} className="text-gray-500 text-xs mt-0.5" numberOfLines={1}>
+                            {device.storage} • {device.color}
+                          </Text>
+                        </View>
                       </View>
-                      <View className="flex-1 ml-2">
-                        <Text style={{ fontFamily: "Inter_600SemiBold" }} className="text-gray-900 text-sm" numberOfLines={1}>
-                          {device.model}
-                        </Text>
-                        <Text style={{ fontFamily: "Inter_400Regular" }} className="text-gray-500 text-xs mt-0.5" numberOfLines={1}>
-                          {device.storage} • {device.color}
-                        </Text>
+                      <View className="mt-2 flex-row items-center justify-between">
+                        <View>
+                          <Text style={{ fontFamily: "Inter_700Bold" }} className="text-emerald-600 text-xs">
+                            Available: {device.quantity}
+                          </Text>
+                          <Text style={{ fontFamily: "Inter_600SemiBold" }} className="text-gray-900 text-xs mt-0.5">
+                            {formatCurrency(device.price, currency)}
+                          </Text>
+                        </View>
+                        <View className="flex-row items-center gap-2">
+                          <Pressable
+                            onPress={() => decreaseQuantity(device.id)}
+                            className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                            disabled={selectedQty === 0}
+                          >
+                            <Ionicons
+                              name="remove"
+                              size={16}
+                              color={selectedQty === 0 ? "#d1d5db" : "#374151"}
+                            />
+                          </Pressable>
+                          <View className="w-8 h-8 items-center justify-center">
+                            <Text style={{ fontFamily: "Inter_700Bold" }} className="text-gray-900 text-sm">
+                              {selectedQty}
+                            </Text>
+                          </View>
+                          <Pressable
+                            onPress={() => increaseQuantity(device.id, device.quantity)}
+                            className="w-8 h-8 bg-blue-600 rounded-lg items-center justify-center active:bg-blue-700"
+                            disabled={selectedQty >= device.quantity}
+                          >
+                            <Ionicons
+                              name="add"
+                              size={16}
+                              color="white"
+                            />
+                          </Pressable>
+                        </View>
                       </View>
                     </View>
-                    <View className="mt-2 flex-row items-center justify-between">
-                      <Text style={{ fontFamily: "Inter_700Bold" }} className="text-emerald-600 text-xs">
-                        Qty: {device.quantity}
-                      </Text>
-                      <Text style={{ fontFamily: "Inter_600SemiBold" }} className="text-gray-900 text-sm">
-                        {formatCurrency(device.price, currency)}
-                      </Text>
-                    </View>
-                  </Pressable>
-                ))}
+                  );
+                })}
               </View>
             )}
           </View>
         </View>
       </ScrollView>
+
+      {/* Floating Add to Cart Button */}
+      {getTotalSelectedItems() > 0 && (
+        <View className="absolute bottom-0 left-0 right-0 px-5 pb-6 bg-gradient-to-t from-gray-50">
+          <Pressable
+            onPress={handleAddToCart}
+            className="bg-blue-600 rounded-2xl py-4 flex-row items-center justify-center shadow-lg active:opacity-80"
+          >
+            <Ionicons name="cart" size={24} color="white" />
+            <Text style={{ fontFamily: "Inter_700Bold" }} className="text-white text-lg ml-2">
+              Add {getTotalSelectedItems()} {getTotalSelectedItems() === 1 ? "Item" : "Items"} to Cart
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }

@@ -24,6 +24,23 @@ Start here based on your needs:
 
 ### December 2025 - Latest Release
 
+**Advanced Cart Builder from Dashboard** 🛒
+- Select multiple devices with +/- quantity controls directly from dashboard
+- Floating "Add to Cart" button appears when items are selected
+- Shows total number of items being added
+- Build complete orders before accessing Cashier POS
+- Auto-redirects to POS with all selected items pre-loaded in cart
+- Supports multiple devices with different quantities in single order
+- Perfect for bulk orders and walk-in customers with multiple purchases
+
+**In-Stock Filtering in Cashier POS** 📋
+- Add Device modal now shows only items with available inventory
+- Add Accessories modal filtered to display only in-stock items
+- Clear stock indicators (green text showing quantity available)
+- Eliminates confusion by hiding out-of-stock items
+- iPhone models always visible, custom items filtered by availability
+- Cleaner interface focused on sellable inventory
+
 **Quick Start from In Stock** 🚀
 - Click any device in the "In Stock" section on dashboard to instantly start a sale
 - Automatically navigates to Cashier POS after login

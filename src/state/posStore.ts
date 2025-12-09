@@ -3,6 +3,11 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Buyer, Sale, InventoryItem, Accessory, CashierUser } from "../types/pos";
 
+export interface PendingCartItem {
+  item: InventoryItem;
+  quantity: number;
+}
+
 interface POSState {
   buyers: Buyer[];
   sales: Sale[];
@@ -13,6 +18,7 @@ interface POSState {
   currentCashier: CashierUser | null;
   currency: "USD" | "GHS";
   pendingCartItem: InventoryItem | null;
+  pendingCartItems: PendingCartItem[];
 
   // Buyer actions
   addBuyer: (buyer: Buyer) => void;
@@ -54,6 +60,8 @@ interface POSState {
 
   // Cart actions
   setPendingCartItem: (item: InventoryItem | null) => void;
+  setPendingCartItems: (items: PendingCartItem[]) => void;
+  clearPendingCartItems: () => void;
 
   // Stats
   getTodaysSales: () => Sale[];
@@ -76,6 +84,7 @@ export const usePOSStore = create<POSState>()(
       currentCashier: null,
       currency: "USD",
       pendingCartItem: null,
+      pendingCartItems: [],
 
       // Buyer actions
       addBuyer: (buyer) => set((state) => ({
@@ -197,6 +206,8 @@ export const usePOSStore = create<POSState>()(
 
       // Cart actions
       setPendingCartItem: (item) => set({ pendingCartItem: item }),
+      setPendingCartItems: (items) => set({ pendingCartItems: items }),
+      clearPendingCartItems: () => set({ pendingCartItems: [] }),
 
       // Stats
       getTodaysSales: () => {

@@ -39,6 +39,8 @@ export default function CashierPOSScreen() {
   const currency = usePOSStore((s) => s.currency);
   const pendingCartItem = usePOSStore((s) => s.pendingCartItem);
   const setPendingCartItem = usePOSStore((s) => s.setPendingCartItem);
+  const pendingCartItems = usePOSStore((s) => s.pendingCartItems);
+  const clearPendingCartItems = usePOSStore((s) => s.clearPendingCartItems);
 
   // Cart state
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -113,7 +115,29 @@ export default function CashierPOSScreen() {
     }
   }, [showIMEIModal]);
 
-  // Handle pending cart item from dashboard
+  // Handle pending cart items from dashboard (multiple items with quantities)
+  useEffect(() => {
+    if (pendingCartItems.length > 0 && currentCashier) {
+      const cartItems: CartItem[] = pendingCartItems.map((pending) => ({
+        id: pending.item.id,
+        type: "device" as const,
+        name: pending.item.model,
+        price: pending.item.price,
+        quantity: pending.quantity,
+        details: {
+          model: pending.item.model,
+          storage: pending.item.storage,
+          color: pending.item.color,
+          condition: pending.item.condition,
+        },
+      }));
+
+      setCart(cartItems);
+      clearPendingCartItems();
+    }
+  }, [pendingCartItems, currentCashier]);
+
+  // Handle single pending cart item from dashboard (backwards compatibility)
   useEffect(() => {
     if (pendingCartItem && currentCashier) {
       // Create a cart item from the pending inventory item
@@ -967,40 +991,42 @@ export default function CashierPOSScreen() {
                     ))}
 
                     {/* Divider */}
-                    {inventory.length > 0 && (
+                    {inventory.filter((item) => item.quantity > 0).length > 0 && (
                       <View className="border-t-2 border-gray-200 px-4 py-2">
                         <Text className="text-xs font-bold text-gray-500">OTHER ITEMS</Text>
                       </View>
                     )}
 
-                    {/* Custom Items from Inventory */}
-                    {inventory.map((item) => (
-                      <Pressable
-                        key={`custom-${item.id}`}
-                        onPress={() => {
-                          setSelectedModel(item.model);
-                          setSelectedStorage(item.storage);
-                          setSelectedColor(item.color);
-                          setShowModelPicker(false);
-                        }}
-                        className={`p-4 border-b border-gray-100 ${
-                          selectedModel === item.model ? "bg-blue-50" : ""
-                        }`}
-                      >
-                        <Text
-                          className={
-                            selectedModel === item.model
-                              ? "text-blue-600 font-semibold"
-                              : "text-gray-900"
-                          }
+                    {/* Custom Items from Inventory - Only in stock */}
+                    {inventory
+                      .filter((item) => item.quantity > 0)
+                      .map((item) => (
+                        <Pressable
+                          key={`custom-${item.id}`}
+                          onPress={() => {
+                            setSelectedModel(item.model);
+                            setSelectedStorage(item.storage);
+                            setSelectedColor(item.color);
+                            setShowModelPicker(false);
+                          }}
+                          className={`p-4 border-b border-gray-100 ${
+                            selectedModel === item.model ? "bg-blue-50" : ""
+                          }`}
                         >
-                          {item.model} ({item.storage}, {item.color})
-                        </Text>
-                        <Text className="text-gray-500 text-xs mt-1">
-                          {item.quantity > 0 ? `${item.quantity} in stock` : "Out of stock"}
-                        </Text>
-                      </Pressable>
-                    ))}
+                          <Text
+                            className={
+                              selectedModel === item.model
+                                ? "text-blue-600 font-semibold"
+                                : "text-gray-900"
+                            }
+                          >
+                            {item.model} ({item.storage}, {item.color})
+                          </Text>
+                          <Text className="text-emerald-600 text-xs font-semibold mt-1">
+                            {item.quantity} in stock
+                          </Text>
+                        </Pressable>
+                      ))}
                   </ScrollView>
                 </View>
               )}
@@ -1169,34 +1195,36 @@ export default function CashierPOSScreen() {
 
           <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
             <View className="px-5 pt-5">
-              {accessories.length === 0 ? (
+              {accessories.filter((a) => a.quantity > 0).length === 0 ? (
                 <View className="bg-white rounded-2xl p-8 items-center">
                   <Ionicons name="hardware-chip-outline" size={48} color="#d1d5db" />
-                  <Text className="text-gray-400 mt-3">No accessories available</Text>
+                  <Text className="text-gray-400 mt-3">No accessories in stock</Text>
                 </View>
               ) : (
                 <View className="gap-3">
-                  {accessories.map((accessory) => (
-                    <Pressable
-                      key={accessory.id}
-                      onPress={() => handleAddAccessory(accessory)}
-                      className="bg-white rounded-2xl p-4 active:opacity-80"
-                    >
-                      <View className="flex-row items-center justify-between">
-                        <View className="flex-1">
-                          <Text className="text-gray-900 font-bold text-base">
-                            {accessory.name}
-                          </Text>
-                          <Text className="text-gray-500 text-sm mt-1">
-                            In stock: {accessory.quantity}
+                  {accessories
+                    .filter((accessory) => accessory.quantity > 0)
+                    .map((accessory) => (
+                      <Pressable
+                        key={accessory.id}
+                        onPress={() => handleAddAccessory(accessory)}
+                        className="bg-white rounded-2xl p-4 active:opacity-80"
+                      >
+                        <View className="flex-row items-center justify-between">
+                          <View className="flex-1">
+                            <Text className="text-gray-900 font-bold text-base">
+                              {accessory.name}
+                            </Text>
+                            <Text className="text-emerald-600 text-sm font-semibold mt-1">
+                              {accessory.quantity} in stock
+                            </Text>
+                          </View>
+                          <Text className="text-gray-900 font-bold text-lg">
+                            {formatCurrency(accessory.price, currency)}
                           </Text>
                         </View>
-                        <Text className="text-gray-900 font-bold text-lg">
-                          {formatCurrency(accessory.price, currency)}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  ))}
+                      </Pressable>
+                    ))}
                 </View>
               )}
             </View>
