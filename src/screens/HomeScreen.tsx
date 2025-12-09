@@ -28,6 +28,7 @@ export default function HomeScreen() {
   const inventory = usePOSStore((s) => s.inventory);
   const setPendingCartItem = usePOSStore((s) => s.setPendingCartItem);
   const setPendingCartItems = usePOSStore((s) => s.setPendingCartItems);
+  const appStoreName = usePOSStore((s) => s.appStoreName);
 
   // State for selected items with quantities
   const [selectedItems, setSelectedItems] = useState<{ [key: string]: number }>({});
@@ -101,7 +102,7 @@ export default function HomeScreen() {
       {/* Header */}
       <View className="px-5 pt-12 pb-3">
         <Text style={{ fontFamily: "Inter_700Bold" }} className="text-3xl text-gray-900">
-          APPLE BAZAAR
+          {appStoreName}
         </Text>
         <Text style={{ fontFamily: "Inter_500Medium" }} className="text-base text-gray-500 mt-1">
           Point of Sale

@@ -1,7 +1,7 @@
 # APPLE BAZAAR - Point of Sale System
 
 **Version**: 1.0.0 - Production Ready
-**Last Updated**: December 8, 2024
+**Last Updated**: December 9, 2024
 
 A complete Point of Sale system for iPhone retail management. Track buyers, device IMEI records, inventory, purchase history, and includes a full cashier system with split payment support.
 
@@ -21,6 +21,33 @@ Start here based on your needs:
 ---
 
 ## Latest Updates
+
+### December 9, 2024 - Business Customization & Receipt Generation
+
+**Customizable App Store Name** 🏪
+- Change your app's display name from Admin Panel → Settings
+- Customize to match your business name (e.g., "APPLE BAZAAR" → "Tech Store")
+- Name appears on home screen and all receipts
+- Persists after app restart
+- Easy inline editing with save/cancel buttons
+
+**Enhanced Security - Password Change** 🔐
+- Change admin password directly from Settings tab
+- Requires current password confirmation
+- Minimum 6 characters for new password
+- Confirm new password to prevent typos
+- Old password verification before updating
+
+**Professional Receipt Generation** 🧾
+- Print or share receipts for any completed sale
+- Beautiful HTML receipt with your business name
+- Two options: Print Receipt or Share as PDF
+- Includes all sale details: items, IMEIs, payment breakdown
+- Customer information and cashier name
+- Payment status clearly displayed
+- Works on both mobile and Mac devices
+- Share via email, messaging, or print to connected printers
+- Professional formatting with clean layout
 
 ### December 2025 - Latest Release
 
@@ -240,6 +267,11 @@ Start here based on your needs:
 
 ### Admin Panel
 - Password-protected access (default: admin123)
+- **Settings Management**:
+  - **App Store Name**: Customize your business name displayed throughout the app
+  - **Admin Password**: Change admin password with current password verification
+  - **Currency**: Select between USD ($) and Ghanaian Cedi (₵)
+  - **App Information**: View app version, total devices, and sales count
 - **Three Management Tabs**:
   1. **Inventory Management**
      - Add devices with model, storage, color, condition, quantity, and price
@@ -261,6 +293,11 @@ Start here based on your needs:
 - Record sales with buyer info, device details, IMEI numbers, and pricing
 - Browse all sales grouped by date with search functionality
 - View detailed sale information including payment status
+- **Receipt Generation**: Print or share professional receipts
+  - Print directly to connected printers (mobile/Mac)
+  - Share as HTML file via email, messaging, or other apps
+  - Includes business name, sale details, IMEIs, and payment breakdown
+  - Professional formatting suitable for business records
 - Auto-decrement inventory on sale
 
 ### Customer Management

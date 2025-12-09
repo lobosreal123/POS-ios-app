@@ -25,7 +25,10 @@ export default function AdminScreen() {
   const accessories = usePOSStore((s) => s.accessories);
   const cashiers = usePOSStore((s) => s.cashiers);
   const currency = usePOSStore((s) => s.currency);
+  const appStoreName = usePOSStore((s) => s.appStoreName);
   const verifyAdminPassword = usePOSStore((s) => s.verifyAdminPassword);
+  const changeAdminPassword = usePOSStore((s) => s.changeAdminPassword);
+  const setAppStoreName = usePOSStore((s) => s.setAppStoreName);
   const addInventoryItem = usePOSStore((s) => s.addInventoryItem);
   const updateInventoryItem = usePOSStore((s) => s.updateInventoryItem);
   const deleteInventoryItem = usePOSStore((s) => s.deleteInventoryItem);
@@ -68,6 +71,16 @@ export default function AdminScreen() {
   // Error modal
   const [errorMessage, setErrorMessage] = useState("");
   const [showError, setShowError] = useState(false);
+
+  // App Name Settings
+  const [editingAppName, setEditingAppName] = useState(false);
+  const [tempAppName, setTempAppName] = useState("");
+
+  // Password Change Settings
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
+  const [oldPasswordInput, setOldPasswordInput] = useState("");
+  const [newPasswordInput, setNewPasswordInput] = useState("");
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState("");
 
   const selectedDevice = iPhoneModels.find((d) => d.model === selectedModel);
 
@@ -260,6 +273,42 @@ export default function AdminScreen() {
     }
     populateTestInventory();
     showErrorModal("Test data loaded successfully! Check inventory and accessories tabs.");
+  };
+
+  const handleSaveAppName = () => {
+    if (!tempAppName.trim()) {
+      showErrorModal("App name cannot be empty");
+      return;
+    }
+    setAppStoreName(tempAppName.trim());
+    setEditingAppName(false);
+    showErrorModal("App name updated successfully!");
+  };
+
+  const handleChangePassword = () => {
+    if (!oldPasswordInput.trim()) {
+      showErrorModal("Please enter your current password");
+      return;
+    }
+    if (!newPasswordInput.trim() || newPasswordInput.length < 6) {
+      showErrorModal("New password must be at least 6 characters");
+      return;
+    }
+    if (newPasswordInput !== confirmPasswordInput) {
+      showErrorModal("New passwords do not match");
+      return;
+    }
+
+    const success = changeAdminPassword(oldPasswordInput, newPasswordInput);
+    if (success) {
+      setShowPasswordChange(false);
+      setOldPasswordInput("");
+      setNewPasswordInput("");
+      setConfirmPasswordInput("");
+      showErrorModal("Password changed successfully!");
+    } else {
+      showErrorModal("Current password is incorrect");
+    }
   };
 
   if (!isAuthenticated) {
@@ -759,6 +808,125 @@ export default function AdminScreen() {
             <View className="px-5">
               <Text className="text-xl font-bold text-gray-900 mb-4">App Settings</Text>
 
+              {/* App Store Name */}
+              <View className="bg-white rounded-2xl p-5 mb-4">
+                <Text className="text-lg font-bold text-gray-900 mb-3">App Store Name</Text>
+                <Text className="text-gray-600 text-sm mb-4">
+                  Customize the name of your business displayed in the app
+                </Text>
+
+                {editingAppName ? (
+                  <View>
+                    <TextInput
+                      value={tempAppName}
+                      onChangeText={setTempAppName}
+                      placeholder="Enter app name"
+                      className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 mb-3"
+                      placeholderTextColor="#9ca3af"
+                      autoFocus
+                    />
+                    <View className="flex-row gap-2">
+                      <Pressable
+                        onPress={() => {
+                          setEditingAppName(false);
+                          setTempAppName("");
+                        }}
+                        className="flex-1 py-3 rounded-xl bg-gray-200 items-center"
+                      >
+                        <Text className="font-semibold text-gray-700">Cancel</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={handleSaveAppName}
+                        className="flex-1 py-3 rounded-xl bg-blue-600 items-center"
+                      >
+                        <Text className="font-semibold text-white">Save</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <View>
+                    <View className="flex-row items-center justify-between p-4 bg-gray-50 rounded-xl mb-3">
+                      <View>
+                        <Text className="text-gray-500 text-xs mb-1">Current Name</Text>
+                        <Text className="text-gray-900 font-bold text-lg">{appStoreName}</Text>
+                      </View>
+                      <Pressable
+                        onPress={() => {
+                          setTempAppName(appStoreName);
+                          setEditingAppName(true);
+                        }}
+                        className="px-4 py-2 bg-blue-600 rounded-lg"
+                      >
+                        <Text className="text-white font-semibold text-sm">Edit</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
+              </View>
+
+              {/* Password Change */}
+              <View className="bg-white rounded-2xl p-5 mb-4">
+                <Text className="text-lg font-bold text-gray-900 mb-3">Admin Password</Text>
+                <Text className="text-gray-600 text-sm mb-4">
+                  Change your admin password for security
+                </Text>
+
+                {showPasswordChange ? (
+                  <View>
+                    <TextInput
+                      value={oldPasswordInput}
+                      onChangeText={setOldPasswordInput}
+                      placeholder="Current password"
+                      secureTextEntry
+                      className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 mb-3"
+                      placeholderTextColor="#9ca3af"
+                    />
+                    <TextInput
+                      value={newPasswordInput}
+                      onChangeText={setNewPasswordInput}
+                      placeholder="New password (min 6 characters)"
+                      secureTextEntry
+                      className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 mb-3"
+                      placeholderTextColor="#9ca3af"
+                    />
+                    <TextInput
+                      value={confirmPasswordInput}
+                      onChangeText={setConfirmPasswordInput}
+                      placeholder="Confirm new password"
+                      secureTextEntry
+                      className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 mb-3"
+                      placeholderTextColor="#9ca3af"
+                    />
+                    <View className="flex-row gap-2">
+                      <Pressable
+                        onPress={() => {
+                          setShowPasswordChange(false);
+                          setOldPasswordInput("");
+                          setNewPasswordInput("");
+                          setConfirmPasswordInput("");
+                        }}
+                        className="flex-1 py-3 rounded-xl bg-gray-200 items-center"
+                      >
+                        <Text className="font-semibold text-gray-700">Cancel</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={handleChangePassword}
+                        className="flex-1 py-3 rounded-xl bg-blue-600 items-center"
+                      >
+                        <Text className="font-semibold text-white">Change Password</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <Pressable
+                    onPress={() => setShowPasswordChange(true)}
+                    className="py-3 px-4 bg-blue-600 rounded-xl items-center"
+                  >
+                    <Text className="text-white font-semibold">Change Password</Text>
+                  </Pressable>
+                )}
+              </View>
+
               {/* Currency Setting */}
               <View className="bg-white rounded-2xl p-5 mb-4">
                 <Text className="text-lg font-bold text-gray-900 mb-3">Currency</Text>
@@ -829,7 +997,7 @@ export default function AdminScreen() {
                 <View className="gap-2">
                   <View className="flex-row items-center justify-between py-2">
                     <Text className="text-gray-600">App Name</Text>
-                    <Text className="text-gray-900 font-semibold">Apple Bazaar POS</Text>
+                    <Text className="text-gray-900 font-semibold">{appStoreName} POS</Text>
                   </View>
                   <View className="flex-row items-center justify-between py-2 border-t border-gray-100">
                     <Text className="text-gray-600">Version</Text>

@@ -15,6 +15,7 @@ interface POSState {
   accessories: Accessory[];
   cashiers: CashierUser[];
   adminPassword: string;
+  appStoreName: string;
   currentCashier: CashierUser | null;
   currency: "USD" | "GHS";
   pendingCartItem: InventoryItem | null;
@@ -55,7 +56,9 @@ interface POSState {
 
   // Admin
   verifyAdminPassword: (password: string) => boolean;
+  changeAdminPassword: (oldPassword: string, newPassword: string) => boolean;
   setAdminPassword: (password: string) => void;
+  setAppStoreName: (name: string) => void;
   setCurrency: (currency: "USD" | "GHS") => void;
 
   // Cart actions
@@ -81,6 +84,7 @@ export const usePOSStore = create<POSState>()(
       accessories: [],
       cashiers: [],
       adminPassword: "admin123",
+      appStoreName: "APPLE BAZAAR",
       currentCashier: null,
       currency: "USD",
       pendingCartItem: null,
@@ -200,7 +204,17 @@ export const usePOSStore = create<POSState>()(
       // Admin
       verifyAdminPassword: (password) => password === get().adminPassword,
 
+      changeAdminPassword: (oldPassword, newPassword) => {
+        if (oldPassword === get().adminPassword) {
+          set({ adminPassword: newPassword });
+          return true;
+        }
+        return false;
+      },
+
       setAdminPassword: (password) => set({ adminPassword: password }),
+
+      setAppStoreName: (name) => set({ appStoreName: name }),
 
       setCurrency: (currency) => set({ currency }),
 
@@ -304,6 +318,7 @@ export const usePOSStore = create<POSState>()(
         accessories: state.accessories,
         cashiers: state.cashiers,
         adminPassword: state.adminPassword,
+        appStoreName: state.appStoreName,
         currentCashier: state.currentCashier,
         currency: state.currency,
       }),

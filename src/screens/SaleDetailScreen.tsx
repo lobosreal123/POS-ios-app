@@ -7,6 +7,7 @@ import { usePOSStore } from "../state/posStore";
 import { RootStackParamList } from "../navigation/RootNavigator";
 import { format } from "date-fns";
 import { formatCurrency } from "../utils/currency";
+import { printReceipt, shareReceipt, ReceiptData } from "../utils/receiptGenerator";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type SaleDetailRouteProp = RouteProp<RootStackParamList, "SaleDetail">;
@@ -21,9 +22,12 @@ export default function SaleDetailScreen() {
   const getBuyerById = usePOSStore((s) => s.getBuyerById);
   const verifyAdminPassword = usePOSStore((s) => s.verifyAdminPassword);
   const currency = usePOSStore((s) => s.currency);
+  const appStoreName = usePOSStore((s) => s.appStoreName);
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [adminPassword, setAdminPassword] = useState("");
+  const [showPrintOptions, setShowPrintOptions] = useState(false);
+  const [printing, setPrinting] = useState(false);
 
   const sale = sales.find((s) => s.id === saleId);
   const buyer = sale ? getBuyerById(sale.buyerId) : undefined;
@@ -55,6 +59,50 @@ export default function SaleDetailScreen() {
     setShowPasswordModal(false);
     setAdminPassword("");
     navigation.goBack();
+  };
+
+  const handlePrintReceipt = async () => {
+    if (!sale || !buyer) return;
+
+    setPrinting(true);
+    try {
+      const receiptData: ReceiptData = {
+        sale,
+        appStoreName,
+        currency,
+        buyerName: sale.buyerName,
+        buyerPhone: buyer?.phone,
+      };
+
+      await printReceipt(receiptData);
+      setShowPrintOptions(false);
+    } catch (error) {
+      Alert.alert("Error", "Failed to print receipt. Please try again.");
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  const handleShareReceipt = async () => {
+    if (!sale || !buyer) return;
+
+    setPrinting(true);
+    try {
+      const receiptData: ReceiptData = {
+        sale,
+        appStoreName,
+        currency,
+        buyerName: sale.buyerName,
+        buyerPhone: buyer?.phone,
+      };
+
+      await shareReceipt(receiptData);
+      setShowPrintOptions(false);
+    } catch (error) {
+      Alert.alert("Error", "Failed to share receipt. Please try again.");
+    } finally {
+      setPrinting(false);
+    }
   };
 
   if (!sale) {
@@ -381,8 +429,21 @@ export default function SaleDetailScreen() {
         </Pressable>
       </View>
 
+        {/* Print/Share Button */}
+        <View className="mx-5 mt-4">
+        <Pressable
+          onPress={() => setShowPrintOptions(true)}
+          className="bg-blue-600 rounded-2xl py-4 items-center active:opacity-80"
+        >
+          <View className="flex-row items-center">
+            <Ionicons name="print" size={20} color="white" />
+            <Text className="text-white font-semibold ml-2">Print / Share Receipt</Text>
+          </View>
+        </Pressable>
+      </View>
+
         {/* Delete Button */}
-        <View className="mx-5 mt-6">
+        <View className="mx-5 mt-4">
         <Pressable
           onPress={handleDelete}
           className="bg-red-50 rounded-2xl py-4 items-center active:opacity-80"
@@ -391,6 +452,59 @@ export default function SaleDetailScreen() {
         </Pressable>
       </View>
       </ScrollView>
+
+    {/* Print Options Modal */}
+    <Modal
+      visible={showPrintOptions}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setShowPrintOptions(false)}
+    >
+      <View className="flex-1 bg-black/50 justify-center items-center px-6">
+        <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+          <View className="w-14 h-14 bg-blue-100 rounded-full items-center justify-center self-center mb-4">
+            <Ionicons name="print" size={28} color="#2563eb" />
+          </View>
+          <Text className="text-xl font-bold text-gray-900 text-center mb-2">
+            Receipt Options
+          </Text>
+          <Text className="text-gray-600 text-center mb-6">
+            Choose how you want to generate the receipt
+          </Text>
+
+          <View className="gap-3">
+            <Pressable
+              onPress={handlePrintReceipt}
+              disabled={printing}
+              className="bg-blue-600 rounded-xl py-3.5 items-center active:opacity-80 flex-row justify-center"
+            >
+              <Ionicons name="print" size={20} color="white" />
+              <Text className="text-white font-bold text-base ml-2">
+                {printing ? "Generating..." : "Print Receipt"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleShareReceipt}
+              disabled={printing}
+              className="bg-green-600 rounded-xl py-3.5 items-center active:opacity-80 flex-row justify-center"
+            >
+              <Ionicons name="share" size={20} color="white" />
+              <Text className="text-white font-bold text-base ml-2">
+                {printing ? "Generating..." : "Share as PDF"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setShowPrintOptions(false)}
+              className="bg-gray-100 rounded-xl py-3.5 items-center active:opacity-80"
+            >
+              <Text className="text-gray-700 font-bold text-base">Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
 
     {/* Admin Password Modal */}
     <Modal
