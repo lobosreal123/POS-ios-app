@@ -90,7 +90,7 @@ export default function SaleDetailScreen() {
                   <View className="flex-1 ml-4">
                     <Text className="text-xl font-bold text-gray-900">{item.name}</Text>
                     <Text className="text-gray-500 mt-0.5">
-                      {item.details?.storage} • {item.details?.color}
+                      {item.details?.storage ? `${item.details.storage} • ` : ""}{item.details?.color || ""}
                     </Text>
                   </View>
                   <View className="bg-blue-50 px-3 py-2 rounded-lg">
@@ -204,7 +204,7 @@ export default function SaleDetailScreen() {
               <View className="flex-1 ml-4">
                 <Text className="text-xl font-bold text-gray-900">{sale.deviceModel}</Text>
                 <Text className="text-gray-500 mt-0.5">
-                  {sale.storage} • {sale.color}
+                  {sale.storage ? `${sale.storage} • ` : ""}{sale.color || ""}
                 </Text>
               </View>
               <View className="bg-blue-50 px-3 py-2 rounded-lg">
@@ -340,7 +340,7 @@ export default function SaleDetailScreen() {
           <View className="flex-1">
             <Text className="text-gray-500 text-sm">Time</Text>
             <Text className="text-gray-900 font-medium mt-1">
-              {sale.saleTime.slice(0, 5)}
+              {sale.saleTime ? sale.saleTime.slice(0, 5) : "N/A"}
             </Text>
           </View>
         </View>
