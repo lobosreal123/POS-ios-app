@@ -19,6 +19,7 @@ import { RootStackParamList } from "../navigation/RootNavigator";
 import { CartItem, iPhoneModels, Buyer, Sale, Payment, Accessory } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
 import { formatCurrency } from "../utils/currency";
+import { printReceipt, shareReceipt, ReceiptData } from "../utils/receiptGenerator";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -37,6 +38,7 @@ export default function CashierPOSScreen() {
   const getUnpaidSales = usePOSStore((s) => s.getUnpaidSales);
   const updateSale = usePOSStore((s) => s.updateSale);
   const currency = usePOSStore((s) => s.currency);
+  const appStoreName = usePOSStore((s) => s.appStoreName);
   const pendingCartItem = usePOSStore((s) => s.pendingCartItem);
   const setPendingCartItem = usePOSStore((s) => s.setPendingCartItem);
   const pendingCartItems = usePOSStore((s) => s.pendingCartItems);
@@ -58,6 +60,10 @@ export default function CashierPOSScreen() {
   const [showUnpaidPaymentModal, setShowUnpaidPaymentModal] = useState(false);
   const [selectedUnpaidSale, setSelectedUnpaidSale] = useState<Sale | null>(null);
   const [unpaidPayments, setUnpaidPayments] = useState<Payment[]>([]);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [completedSale, setCompletedSale] = useState<Sale | null>(null);
+  const [printingReceipt, setPrintingReceipt] = useState(false);
+  const [showPaymentConfirmation, setShowPaymentConfirmation] = useState(false);
 
   // Device form
   const [selectedModel, setSelectedModel] = useState("");
@@ -490,6 +496,22 @@ export default function CashierPOSScreen() {
     const amountDue = totalAmount - amountPaid;
     console.log("Total:", totalAmount, "Paid:", amountPaid, "Due:", amountDue);
 
+    // Check if payment is incomplete and show confirmation
+    if (amountDue > 0) {
+      setShowPaymentConfirmation(true);
+      return;
+    }
+
+    // Payment is complete, proceed with sale
+    finalizeSale();
+  };
+
+  const finalizeSale = () => {
+    const deviceItems = getDeviceCartItems();
+    const totalAmount = getCartTotal();
+    const amountPaid = getTotalPaid();
+    const amountDue = totalAmount - amountPaid;
+
     let paymentStatus: "paid" | "unpaid" | "partial";
     if (amountPaid === 0) {
       paymentStatus = "unpaid";
@@ -528,10 +550,10 @@ export default function CashierPOSScreen() {
     const now = new Date();
     const sale: Sale = {
       id: uuidv4(),
-      buyerId: selectedBuyer.id,
-      buyerName: selectedBuyer.name,
-      cashierId: currentCashier.id,
-      cashierName: currentCashier.fullName,
+      buyerId: selectedBuyer!.id,
+      buyerName: selectedBuyer!.name,
+      cashierId: currentCashier!.id,
+      cashierName: currentCashier!.fullName,
       deviceModel: deviceItems.length > 0 ? deviceItems[0].name : "N/A",
       imei: deviceItems.length > 0 && imeiInputs[`${deviceItems[0].id}-0`]
         ? imeiInputs[`${deviceItems[0].id}-0`].imei
@@ -583,14 +605,19 @@ export default function CashierPOSScreen() {
       }
     });
 
+    // Store completed sale for receipt printing
+    setCompletedSale(sale);
+
     // Reset
     setCart([]);
     setSelectedBuyer(null);
     setPayments([]);
     setImeiInputs({});
     setShowPaymentModal(false);
+    setShowPaymentConfirmation(false);
 
-    showErrorModal("Sale completed successfully!");
+    // Show success modal with print option
+    setShowSuccessModal(true);
   };
 
   const handleOpenUnpaidPayment = (sale: Sale) => {
@@ -658,6 +685,52 @@ export default function CashierPOSScreen() {
     setSelectedUnpaidSale(null);
     setUnpaidPayments([]);
     showErrorModal("Payment updated successfully!");
+  };
+
+  const handlePrintReceipt = async () => {
+    if (!completedSale || !selectedBuyer) return;
+
+    setPrintingReceipt(true);
+    try {
+      const receiptData: ReceiptData = {
+        sale: completedSale,
+        appStoreName,
+        currency,
+        buyerName: completedSale.buyerName,
+        buyerPhone: buyers.find(b => b.id === completedSale.buyerId)?.phone,
+      };
+
+      await printReceipt(receiptData);
+      setShowSuccessModal(false);
+      setCompletedSale(null);
+    } catch (error) {
+      showErrorModal("Failed to print receipt. Please try again.");
+    } finally {
+      setPrintingReceipt(false);
+    }
+  };
+
+  const handleShareReceipt = async () => {
+    if (!completedSale || !selectedBuyer) return;
+
+    setPrintingReceipt(true);
+    try {
+      const receiptData: ReceiptData = {
+        sale: completedSale,
+        appStoreName,
+        currency,
+        buyerName: completedSale.buyerName,
+        buyerPhone: buyers.find(b => b.id === completedSale.buyerId)?.phone,
+      };
+
+      await shareReceipt(receiptData);
+      setShowSuccessModal(false);
+      setCompletedSale(null);
+    } catch (error) {
+      showErrorModal("Failed to share receipt. Please try again.");
+    } finally {
+      setPrintingReceipt(false);
+    }
   };
 
   const filteredBuyers = buyers.filter(
@@ -1863,6 +1936,122 @@ export default function CashierPOSScreen() {
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Success Modal with Print Option */}
+      <Modal
+        visible={showSuccessModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setShowSuccessModal(false);
+          setCompletedSale(null);
+        }}
+      >
+        <View className="flex-1 bg-black/50 justify-center items-center px-6">
+          <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+            <View className="w-14 h-14 bg-green-100 rounded-full items-center justify-center self-center mb-4">
+              <Ionicons name="checkmark-circle" size={32} color="#16a34a" />
+            </View>
+            <Text className="text-xl font-bold text-gray-900 text-center mb-2">
+              Sale Completed!
+            </Text>
+            <Text className="text-gray-600 text-center mb-6">
+              The sale has been saved successfully. Would you like to print a receipt?
+            </Text>
+
+            <View className="gap-3">
+              <Pressable
+                onPress={handlePrintReceipt}
+                disabled={printingReceipt}
+                className="bg-blue-600 rounded-xl py-3.5 items-center active:opacity-80 flex-row justify-center"
+              >
+                <Ionicons name="print" size={20} color="white" />
+                <Text className="text-white font-bold text-base ml-2">
+                  {printingReceipt ? "Generating..." : "Print Receipt"}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleShareReceipt}
+                disabled={printingReceipt}
+                className="bg-green-600 rounded-xl py-3.5 items-center active:opacity-80 flex-row justify-center"
+              >
+                <Ionicons name="share" size={20} color="white" />
+                <Text className="text-white font-bold text-base ml-2">
+                  {printingReceipt ? "Generating..." : "Share Receipt"}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setShowSuccessModal(false);
+                  setCompletedSale(null);
+                }}
+                className="bg-gray-100 rounded-xl py-3.5 items-center active:opacity-80"
+              >
+                <Text className="text-gray-700 font-bold text-base">Continue Without Receipt</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Payment Confirmation Modal */}
+      <Modal
+        visible={showPaymentConfirmation}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPaymentConfirmation(false)}
+      >
+        <View className="flex-1 bg-black/50 justify-center items-center px-6">
+          <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+            <View className="w-14 h-14 bg-orange-100 rounded-full items-center justify-center self-center mb-4">
+              <Ionicons name="alert-circle" size={32} color="#ea580c" />
+            </View>
+            <Text className="text-xl font-bold text-gray-900 text-center mb-2">
+              Incomplete Payment
+            </Text>
+            <Text className="text-gray-600 text-center mb-2">
+              This order is not fully paid. The remaining balance will be recorded as unpaid.
+            </Text>
+
+            <View className="bg-orange-50 rounded-xl p-4 mb-6 mt-2">
+              <View className="flex-row justify-between mb-2">
+                <Text className="text-gray-700">Total Amount:</Text>
+                <Text className="text-gray-900 font-bold">{formatCurrency(getCartTotal(), currency)}</Text>
+              </View>
+              <View className="flex-row justify-between mb-2">
+                <Text className="text-gray-700">Amount Paid:</Text>
+                <Text className="text-green-600 font-bold">{formatCurrency(getTotalPaid(), currency)}</Text>
+              </View>
+              <View className="flex-row justify-between border-t border-orange-200 pt-2">
+                <Text className="text-gray-700 font-semibold">Amount Due:</Text>
+                <Text className="text-red-600 font-bold">{formatCurrency(getCartTotal() - getTotalPaid(), currency)}</Text>
+              </View>
+            </View>
+
+            <Text className="text-gray-600 text-center mb-6 text-sm">
+              Do you want to complete this order with partial payment or go back to add more payments?
+            </Text>
+
+            <View className="gap-3">
+              <Pressable
+                onPress={finalizeSale}
+                className="bg-orange-600 rounded-xl py-3.5 items-center active:opacity-80"
+              >
+                <Text className="text-white font-bold text-base">Confirm Unpaid Order</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setShowPaymentConfirmation(false)}
+                className="bg-gray-100 rounded-xl py-3.5 items-center active:opacity-80"
+              >
+                <Text className="text-gray-700 font-bold text-base">Go Back to Payment</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
       </Modal>
 
       {/* Error Modal */}

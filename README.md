@@ -24,6 +24,23 @@ Start here based on your needs:
 
 ### December 9, 2024 - Business Customization & Receipt Generation
 
+**Receipt Printing After Sale** 🧾
+- After completing a sale, cashiers can immediately print or share the receipt
+- Success modal offers three options:
+  - Print Receipt: Opens system print dialog for connected printers
+  - Share Receipt: Share receipt via email, messaging, or other apps
+  - Continue Without Receipt: Skip printing and return to POS
+- Professional receipts include all sale details, IMEIs, and payment breakdown
+
+**Payment Confirmation for Unpaid Orders** ⚠️
+- Smart warning when trying to complete an order without full payment
+- Shows clear breakdown: Total Amount, Amount Paid, and Amount Due
+- Two options presented to cashier:
+  - Confirm Unpaid Order: Proceed with partial/unpaid status
+  - Go Back to Payment: Return to add more payments
+- Prevents accidental incomplete payments
+- Helps maintain accurate payment records
+
 **Customizable App Store Name** 🏪
 - Change your app's display name from Admin Panel → Settings
 - Customize to match your business name (e.g., "APPLE BAZAAR" → "Tech Store")
