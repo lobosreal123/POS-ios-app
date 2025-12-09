@@ -2051,7 +2051,12 @@ export default function CashierPOSScreen() {
               </Pressable>
 
               <Pressable
-                onPress={() => setShowPaymentConfirmation(false)}
+                onPress={() => {
+                  setShowPaymentConfirmation(false);
+                  setTimeout(() => {
+                    setShowPaymentModal(true);
+                  }, 100);
+                }}
                 className="bg-gray-100 rounded-xl py-3.5 items-center active:opacity-80"
               >
                 <Text className="text-gray-700 font-bold text-base">Go Back to Payment</Text>
