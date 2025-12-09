@@ -498,10 +498,15 @@ export default function CashierPOSScreen() {
 
     // Check if payment is incomplete and show confirmation
     if (amountDue > 0) {
-      setShowPaymentConfirmation(true);
+      console.log("Payment incomplete, showing confirmation modal");
+      setShowPaymentModal(false); // Close payment modal first
+      setTimeout(() => {
+        setShowPaymentConfirmation(true);
+      }, 100);
       return;
     }
 
+    console.log("Payment complete, finalizing sale");
     // Payment is complete, proceed with sale
     finalizeSale();
   };
@@ -688,16 +693,17 @@ export default function CashierPOSScreen() {
   };
 
   const handlePrintReceipt = async () => {
-    if (!completedSale || !selectedBuyer) return;
+    if (!completedSale) return;
 
     setPrintingReceipt(true);
     try {
+      const buyer = buyers.find(b => b.id === completedSale.buyerId);
       const receiptData: ReceiptData = {
         sale: completedSale,
         appStoreName,
         currency,
         buyerName: completedSale.buyerName,
-        buyerPhone: buyers.find(b => b.id === completedSale.buyerId)?.phone,
+        buyerPhone: buyer?.phone,
       };
 
       await printReceipt(receiptData);
@@ -711,16 +717,17 @@ export default function CashierPOSScreen() {
   };
 
   const handleShareReceipt = async () => {
-    if (!completedSale || !selectedBuyer) return;
+    if (!completedSale) return;
 
     setPrintingReceipt(true);
     try {
+      const buyer = buyers.find(b => b.id === completedSale.buyerId);
       const receiptData: ReceiptData = {
         sale: completedSale,
         appStoreName,
         currency,
         buyerName: completedSale.buyerName,
-        buyerPhone: buyers.find(b => b.id === completedSale.buyerId)?.phone,
+        buyerPhone: buyer?.phone,
       };
 
       await shareReceipt(receiptData);
