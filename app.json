@@ -24,8 +24,11 @@
       "versionCode": 1
     },
     "splash": {
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#1e3a5f",
+      "resizeMode": "contain",
+      "image": "./assets/icon.png"
     },
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "primaryColor": "#1e3a5f"
   }
 }
