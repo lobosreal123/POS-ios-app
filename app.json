@@ -1,19 +1,31 @@
 {
   "expo": {
-    "name": "vibecode",
-    "slug": "vibecode",
-    "scheme": "vibecode",
+    "name": "Apple Bazaar POS",
+    "slug": "apple-bazaar-pos",
+    "scheme": "applebazaar",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "description": "Complete Point of Sale system for retail management. Track inventory, sales, customers, and process payments with multi-device support and IMEI tracking.",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.yourname.vibecode"
+      "bundleIdentifier": "com.applebazaar.pos",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "This app requires camera access for scanning barcodes and QR codes.",
+        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to save receipts and invoices.",
+        "NSLocationWhenInUseUsageDescription": "Location is used to track store location for sales records."
+      }
     },
     "android": {
       "edgeToEdgeEnabled": true,
-      "package": "com.yourname.vibecode"
-    }
+      "package": "com.applebazaar.pos",
+      "versionCode": 1
+    },
+    "splash": {
+      "backgroundColor": "#ffffff"
+    },
+    "icon": "./assets/icon.png"
   }
 }
