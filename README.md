@@ -9,18 +9,22 @@ A complete Point of Sale system for iPhone retail management. Track buyers, devi
 
 ## Latest Updates - December 11, 2024
 
-### Enhanced Payment System with Real-Time Status
+### Enhanced Payment System with Direct Input
+- **Direct Cash & Mobile Money Inputs**: Enter payment amounts directly without "Add Payment" buttons
+- **Real-Time Calculations**: Payment summary updates instantly as you type
 - **Visual Status Indicators**:
   - Green badge for COMPLETE payments (paid in full)
   - Blue badge for PARTIAL payments (partially paid)
   - Red badge for OVERPAID amounts
   - Gray badge for UNPAID orders
-- **Real-Time Payment Summary**: Live calculation updates as payments are added
-- **Overpayment Detection**: Automatically detects and prevents overpayment before completing sales
-- **Smart Payment Validation**: Shows warning with exact overpayment amount
-- **Split Payment Support**: Continue to support cash and mobile money combinations
+- **Smart Overpayment Handling**:
+  - Input fields turn red when overpayment detected
+  - Shows exact overpayment amount with warning icon
+  - "Override & Process" button allows intentional overpayment
+- **Payment Complete Indicator**: Green checkmark when payment is exact
+- **Split Payment Support**: Combine cash and mobile money in single transaction
 - **Unpaid Order Confirmation**: Confirmation modal for orders that aren't fully paid
-- **Dynamic Status Updates**: Payment status changes color based on payment progress
+- **Consistent UX**: Same payment interface for new sales and unpaid orders
 
 ### Liquid Glass Interface Design
 - Modern dark theme with frosted glass effects throughout the app

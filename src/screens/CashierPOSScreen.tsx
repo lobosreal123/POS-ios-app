@@ -60,7 +60,8 @@ export default function CashierPOSScreen() {
   const [showError, setShowError] = useState(false);
   const [showUnpaidPaymentModal, setShowUnpaidPaymentModal] = useState(false);
   const [selectedUnpaidSale, setSelectedUnpaidSale] = useState<Sale | null>(null);
-  const [unpaidPayments, setUnpaidPayments] = useState<Payment[]>([]);
+  const [unpaidCashAmount, setUnpaidCashAmount] = useState("");
+  const [unpaidMobileMoneyAmount, setUnpaidMobileMoneyAmount] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [printingReceipt, setPrintingReceipt] = useState(false);
@@ -91,8 +92,8 @@ export default function CashierPOSScreen() {
 
   // Payment form
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [currentPaymentMethod, setCurrentPaymentMethod] = useState<"cash" | "mobile_money">("cash");
-  const [currentPaymentAmount, setCurrentPaymentAmount] = useState("");
+  const [cashAmount, setCashAmount] = useState("");
+  const [mobileMoneyAmount, setMobileMoneyAmount] = useState("");
 
   const selectedDevice = iPhoneModels.find((d) => d.model === selectedModel);
   const isCustomItem = !selectedDevice && selectedModel; // It's a custom item if not an iPhone model
@@ -226,7 +227,7 @@ export default function CashierPOSScreen() {
   };
 
   const getTotalPaid = () => {
-    return payments.reduce((acc, p) => acc + p.amount, 0);
+    return (parseFloat(cashAmount) || 0) + (parseFloat(mobileMoneyAmount) || 0);
   };
 
   const addToCart = (item: CartItem) => {
@@ -452,29 +453,33 @@ export default function CashierPOSScreen() {
     setShowPaymentModal(true);
   };
 
-  const addPayment = () => {
-    const amount = Number(currentPaymentAmount);
-    if (!amount || amount <= 0) {
-      showErrorModal("Please enter a valid amount");
-      return;
+  const buildPaymentsArray = () => {
+    const paymentsArray: Payment[] = [];
+    const cash = parseFloat(cashAmount) || 0;
+    const mobileMoney = parseFloat(mobileMoneyAmount) || 0;
+
+    if (cash > 0) {
+      paymentsArray.push({
+        id: uuidv4(),
+        method: "cash",
+        amount: cash,
+        timestamp: new Date().toISOString(),
+      });
     }
 
-    const payment: Payment = {
-      id: uuidv4(),
-      method: currentPaymentMethod,
-      amount,
-      timestamp: new Date().toISOString(),
-    };
+    if (mobileMoney > 0) {
+      paymentsArray.push({
+        id: uuidv4(),
+        method: "mobile_money",
+        amount: mobileMoney,
+        timestamp: new Date().toISOString(),
+      });
+    }
 
-    setPayments([...payments, payment]);
-    setCurrentPaymentAmount("");
+    return paymentsArray;
   };
 
-  const removePayment = (paymentId: string) => {
-    setPayments(payments.filter((p) => p.id !== paymentId));
-  };
-
-  const completeSale = () => {
+  const completeSale = (overrideOverpayment = false) => {
     console.log("Complete Sale button pressed!");
 
     if (!selectedBuyer || !currentCashier) {
@@ -526,10 +531,10 @@ export default function CashierPOSScreen() {
     const amountDue = totalAmount - amountPaid;
     console.log("Total:", totalAmount, "Paid:", amountPaid, "Due:", amountDue);
 
-    // Check if payment is overpaid and show warning
-    if (amountPaid > totalAmount) {
+    // Check if payment is overpaid and show warning (unless override)
+    if (amountPaid > totalAmount && !overrideOverpayment) {
       console.log("Payment overpaid, showing error");
-      showErrorModal(`Overpayment detected: ${formatCurrency(amountPaid - totalAmount, currency)}. Please adjust payments before completing.`);
+      showErrorModal(`Overpayment detected: ${formatCurrency(amountPaid - totalAmount, currency)}. Please adjust amounts or use Override button.`);
       return;
     }
 
@@ -562,6 +567,9 @@ export default function CashierPOSScreen() {
     } else {
       paymentStatus = "paid";
     }
+
+    // Build payments array from cash and mobile money inputs
+    const paymentsArray = buildPaymentsArray();
 
     // Update cart items with IMEI data before saving
     // For devices with multiple quantities, expand them into individual items with their own IMEIs
@@ -612,7 +620,7 @@ export default function CashierPOSScreen() {
       price: deviceItems.length > 0 ? deviceItems[0].price : 0,
       items: cartWithIMEI,
       totalAmount,
-      payments,
+      payments: paymentsArray,
       amountPaid,
       amountDue,
       paymentStatus,
@@ -653,7 +661,8 @@ export default function CashierPOSScreen() {
     // Reset
     setCart([]);
     setSelectedBuyer(null);
-    setPayments([]);
+    setCashAmount("");
+    setMobileMoneyAmount("");
     setImeiInputs({});
     setShowPaymentModal(false);
     setShowPaymentConfirmation(false);
@@ -664,39 +673,42 @@ export default function CashierPOSScreen() {
 
   const handleOpenUnpaidPayment = (sale: Sale) => {
     setSelectedUnpaidSale(sale);
-    setUnpaidPayments(sale.payments || []);
+    setUnpaidCashAmount("");
+    setUnpaidMobileMoneyAmount("");
     setShowUnpaidPaymentModal(true);
   };
 
-  const addUnpaidPayment = () => {
-    if (!selectedUnpaidSale) return;
+  const getTotalUnpaidPaid = () => {
+    return (parseFloat(unpaidCashAmount) || 0) + (parseFloat(unpaidMobileMoneyAmount) || 0);
+  };
 
-    const amount = parseFloat(currentPaymentAmount);
-    if (isNaN(amount) || amount <= 0) {
-      showErrorModal("Please enter a valid amount");
-      return;
+  const buildUnpaidPaymentsArray = () => {
+    const paymentsArray: Payment[] = [];
+    const cash = parseFloat(unpaidCashAmount) || 0;
+    const mobileMoney = parseFloat(unpaidMobileMoneyAmount) || 0;
+
+    if (cash > 0) {
+      paymentsArray.push({
+        id: uuidv4(),
+        method: "cash",
+        amount: cash,
+        timestamp: new Date().toISOString(),
+      });
     }
 
-    const payment: Payment = {
-      id: uuidv4(),
-      method: currentPaymentMethod,
-      amount,
-      timestamp: new Date().toISOString(),
-    };
+    if (mobileMoney > 0) {
+      paymentsArray.push({
+        id: uuidv4(),
+        method: "mobile_money",
+        amount: mobileMoney,
+        timestamp: new Date().toISOString(),
+      });
+    }
 
-    setUnpaidPayments([...unpaidPayments, payment]);
-    setCurrentPaymentAmount("");
+    return paymentsArray;
   };
 
-  const removeUnpaidPayment = (paymentId: string) => {
-    setUnpaidPayments(unpaidPayments.filter((p) => p.id !== paymentId));
-  };
-
-  const getTotalUnpaidPaid = () => {
-    return unpaidPayments.reduce((acc, p) => acc + p.amount, 0);
-  };
-
-  const completeUnpaidSalePayment = () => {
+  const completeUnpaidSalePayment = (overrideOverpayment = false) => {
     if (!selectedUnpaidSale) return;
 
     const totalAmount = selectedUnpaidSale.totalAmount || 0;
@@ -705,9 +717,9 @@ export default function CashierPOSScreen() {
     const totalPaid = previousPaid + newPayments;
     const amountDue = totalAmount - totalPaid;
 
-    // Check for overpayment
-    if (totalPaid > totalAmount) {
-      showErrorModal(`Overpayment detected: ${formatCurrency(totalPaid - totalAmount, currency)}. Please adjust payments before completing.`);
+    // Check for overpayment (unless override)
+    if (totalPaid > totalAmount && !overrideOverpayment) {
+      showErrorModal(`Overpayment detected: ${formatCurrency(totalPaid - totalAmount, currency)}. Please adjust amounts or use Override button.`);
       return;
     }
 
@@ -720,7 +732,9 @@ export default function CashierPOSScreen() {
       paymentStatus = "unpaid";
     }
 
-    const allPayments = [...(selectedUnpaidSale.payments || []), ...unpaidPayments];
+    // Build new payments array and combine with existing
+    const newPaymentsArray = buildUnpaidPaymentsArray();
+    const allPayments = [...(selectedUnpaidSale.payments || []), ...newPaymentsArray];
 
     updateSale(selectedUnpaidSale.id, {
       payments: allPayments,
@@ -731,7 +745,8 @@ export default function CashierPOSScreen() {
 
     setShowUnpaidPaymentModal(false);
     setSelectedUnpaidSale(null);
-    setUnpaidPayments([]);
+    setUnpaidCashAmount("");
+    setUnpaidMobileMoneyAmount("");
     showErrorModal("Payment updated successfully!");
   };
 
@@ -1485,211 +1500,184 @@ export default function CashierPOSScreen() {
               contentContainerStyle={{ paddingBottom: 20 }}
               keyboardShouldPersistTaps="handled"
             >
-              {/* Payment Status Summary with Visual Indicators */}
-              <View className="bg-slate-700/50 rounded-2xl p-4 mb-4">
-                <View className="flex-row items-center justify-between mb-3">
-                  <Text className="text-slate-300 font-semibold">Payment Summary</Text>
-                  {/* Status Indicator Badge */}
-                  <View
-                    className={`px-3 py-1 rounded-full ${
-                      getTotalPaid() > getCartTotal()
-                        ? "bg-red-500/20"
-                        : getTotalPaid() === getCartTotal()
-                        ? "bg-green-500/20"
-                        : getTotalPaid() > 0
-                        ? "bg-blue-500/20"
-                        : "bg-slate-600/50"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        getTotalPaid() > getCartTotal()
-                          ? "text-red-400"
-                          : getTotalPaid() === getCartTotal()
-                          ? "text-green-400"
-                          : getTotalPaid() > 0
-                          ? "text-blue-400"
-                          : "text-slate-400"
-                      }`}
-                    >
-                      {getTotalPaid() > getCartTotal()
-                        ? "OVERPAID"
-                        : getTotalPaid() === getCartTotal()
-                        ? "COMPLETE"
-                        : getTotalPaid() > 0
-                        ? "PARTIAL"
-                        : "UNPAID"}
-                    </Text>
-                  </View>
-                </View>
+              {(() => {
+                const totalPaid = getTotalPaid();
+                const remaining = getCartTotal() - totalPaid;
+                const isOverpaid = totalPaid > getCartTotal();
+                const isFullyPaid = totalPaid >= getCartTotal();
+                const hasPayment = totalPaid > 0;
 
-                <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-slate-400">Total Amount:</Text>
-                  <Text className="text-white font-bold text-xl">
-                    {formatCurrency(getCartTotal(), currency)}
-                  </Text>
-                </View>
-                <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-slate-400">Amount Paid:</Text>
-                  <Text className="text-emerald-400 font-bold text-lg">
-                    {formatCurrency(getTotalPaid(), currency)}
-                  </Text>
-                </View>
-                <View className="h-px bg-slate-600 my-2" />
-
-                {/* Show Remaining or Overpayment */}
-                {getTotalPaid() > getCartTotal() ? (
-                  <View className="flex-row items-center justify-between">
-                    <View className="flex-row items-center gap-1">
-                      <Ionicons name="alert-circle" size={16} color="#f87171" />
-                      <Text className="text-red-400 font-semibold">Overpayment:</Text>
+                return (
+                  <>
+                    {/* Total Amount Display */}
+                    <View className="p-4 bg-white/10 rounded-2xl border border-white/20 mb-4">
+                      <Text className="text-slate-400 text-sm mb-1">Total Amount</Text>
+                      <Text className="text-white text-2xl font-bold">
+                        {formatCurrency(getCartTotal(), currency)}
+                      </Text>
                     </View>
-                    <Text className="text-red-400 font-bold text-xl">
-                      +{formatCurrency(getTotalPaid() - getCartTotal(), currency)}
-                    </Text>
-                  </View>
-                ) : (
-                  <View className="flex-row items-center justify-between">
-                    <Text className="text-white font-semibold">Remaining:</Text>
-                    <Text
-                      className={`font-bold text-xl ${
-                        getCartTotal() - getTotalPaid() === 0 ? "text-green-400" : "text-red-400"
+
+                    {/* Cash Input */}
+                    <View className="mb-4">
+                      <Text className="text-slate-300 font-medium mb-2">Cash Amount</Text>
+                      <View
+                        className={`flex-row items-center rounded-2xl px-4 ${
+                          isOverpaid && parseFloat(cashAmount || "0") > 0
+                            ? "bg-red-500/10 border-2 border-red-400/50"
+                            : "bg-white/10 border-2 border-white/20"
+                        }`}
+                      >
+                        <Text className="text-slate-400 text-lg font-medium">{currency === "USD" ? "$" : "₵"}</Text>
+                        <TextInput
+                          value={cashAmount}
+                          onChangeText={(val) => {
+                            if (val === "" || parseFloat(val) >= 0) {
+                              setCashAmount(val);
+                            }
+                          }}
+                          placeholder="0.00"
+                          keyboardType="decimal-pad"
+                          className="flex-1 py-3.5 px-2 text-white text-lg font-semibold"
+                          placeholderTextColor="#64748b"
+                          autoFocus
+                        />
+                      </View>
+                    </View>
+
+                    {/* Mobile Money Input */}
+                    <View className="mb-4">
+                      <Text className="text-slate-300 font-medium mb-2">Mobile Money Amount</Text>
+                      <View
+                        className={`flex-row items-center rounded-2xl px-4 ${
+                          isOverpaid && parseFloat(mobileMoneyAmount || "0") > 0
+                            ? "bg-red-500/10 border-2 border-red-400/50"
+                            : "bg-white/10 border-2 border-white/20"
+                        }`}
+                      >
+                        <Text className="text-slate-400 text-lg font-medium">{currency === "USD" ? "$" : "₵"}</Text>
+                        <TextInput
+                          value={mobileMoneyAmount}
+                          onChangeText={(val) => {
+                            if (val === "" || parseFloat(val) >= 0) {
+                              setMobileMoneyAmount(val);
+                            }
+                          }}
+                          placeholder="0.00"
+                          keyboardType="decimal-pad"
+                          className="flex-1 py-3.5 px-2 text-white text-lg font-semibold"
+                          placeholderTextColor="#64748b"
+                        />
+                      </View>
+                    </View>
+
+                    {/* Payment Summary */}
+                    <View
+                      className={`p-4 rounded-2xl border mb-4 ${
+                        isOverpaid
+                          ? "bg-red-500/10 border-red-400/30"
+                          : isFullyPaid
+                          ? "bg-green-500/10 border-green-400/30"
+                          : "bg-blue-500/10 border-blue-400/30"
                       }`}
                     >
-                      {formatCurrency(getCartTotal() - getTotalPaid(), currency)}
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {/* Payment Method */}
-              <Text className="text-slate-300 font-semibold mb-3">Add Payment</Text>
-              <View className="flex-row gap-2 mb-4">
-                <Pressable
-                  onPress={() => setCurrentPaymentMethod("cash")}
-                  className={`flex-1 py-3 rounded-xl items-center ${
-                    currentPaymentMethod === "cash" ? "bg-emerald-600" : "bg-slate-700/50"
-                  }`}
-                >
-                  <Text
-                    className={
-                      currentPaymentMethod === "cash"
-                        ? "text-white font-semibold"
-                        : "text-slate-300"
-                    }
-                  >
-                    Cash
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setCurrentPaymentMethod("mobile_money")}
-                  className={`flex-1 py-3 rounded-xl items-center ${
-                    currentPaymentMethod === "mobile_money" ? "bg-blue-600" : "bg-slate-700/50"
-                  }`}
-                >
-                  <Text
-                    className={
-                      currentPaymentMethod === "mobile_money"
-                        ? "text-white font-semibold"
-                        : "text-slate-300"
-                    }
-                  >
-                    Mobile Money
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Amount Input */}
-              <View className="bg-slate-700/50 rounded-2xl p-4 mb-3">
-                <Text className="text-slate-300 font-semibold mb-2">Amount</Text>
-                <View className="flex-row items-center bg-slate-600 rounded-xl px-4">
-                  <Text className="text-slate-400 text-lg font-medium">$</Text>
-                  <TextInput
-                    value={currentPaymentAmount}
-                    onChangeText={setCurrentPaymentAmount}
-                    placeholder="0"
-                    keyboardType="numeric"
-                    className="flex-1 py-3.5 px-2 text-white text-lg font-semibold"
-                    placeholderTextColor="#64748b"
-                  />
-                </View>
-              </View>
-
-              <Pressable
-                onPress={addPayment}
-                className="rounded-2xl overflow-hidden mb-4"
-              >
-                <LinearGradient
-                  colors={["#6366f1", "#4f46e5"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={{ paddingVertical: 14, alignItems: "center", borderRadius: 16 }}
-                >
-                  <Text className="text-white text-base font-bold">Add Payment</Text>
-                </LinearGradient>
-              </Pressable>
-
-              {/* Payments List */}
-              {payments.length > 0 && (
-                <>
-                  <Text className="text-slate-300 font-semibold mb-3">Payments Added</Text>
-                  <View className="gap-2 mb-4">
-                    {payments.map((payment) => (
-                      <View
-                        key={payment.id}
-                        className="bg-slate-700/50 rounded-xl p-3 flex-row items-center justify-between"
-                      >
-                        <View className="flex-row items-center gap-3">
-                          <View
-                            className={`w-10 h-10 rounded-full items-center justify-center ${
-                              payment.method === "cash" ? "bg-emerald-500/30" : "bg-blue-500/30"
+                      <View className="mb-2">
+                        <View className="flex-row justify-between mb-2">
+                          <Text className="text-slate-300 text-sm">Cash:</Text>
+                          <Text className="text-white font-semibold">
+                            {formatCurrency(parseFloat(cashAmount) || 0, currency)}
+                          </Text>
+                        </View>
+                        <View className="flex-row justify-between mb-2">
+                          <Text className="text-slate-300 text-sm">Mobile Money:</Text>
+                          <Text className="text-white font-semibold">
+                            {formatCurrency(parseFloat(mobileMoneyAmount) || 0, currency)}
+                          </Text>
+                        </View>
+                        <View className="h-px bg-slate-600 my-2" />
+                        <View className="flex-row justify-between mb-2">
+                          <Text className="text-white font-semibold">Total Paid:</Text>
+                          <Text
+                            className={`font-bold text-lg ${
+                              isOverpaid ? "text-red-400" : isFullyPaid ? "text-green-400" : "text-blue-400"
                             }`}
                           >
-                            <Ionicons
-                              name={payment.method === "cash" ? "cash" : "phone-portrait"}
-                              size={18}
-                              color={payment.method === "cash" ? "#34d399" : "#60a5fa"}
-                            />
-                          </View>
-                          <View>
-                            <Text className="text-white font-semibold">
-                              {payment.method === "cash" ? "Cash" : "Mobile Money"}
-                            </Text>
-                            <Text className="text-slate-400 text-sm">
-                              {formatCurrency(payment.amount, currency)}
-                            </Text>
-                          </View>
+                            {formatCurrency(totalPaid, currency)}
+                          </Text>
                         </View>
-                        <Pressable
-                          onPress={() => removePayment(payment.id)}
-                          className="p-2 bg-red-500/20 rounded-lg"
-                        >
-                          <Ionicons name="trash-outline" size={16} color="#f87171" />
-                        </Pressable>
+                        {!isFullyPaid && (
+                          <View className="flex-row justify-between">
+                            <Text className="text-slate-300 text-sm">Remaining:</Text>
+                            <Text className="text-orange-400 font-semibold">
+                              {formatCurrency(remaining, currency)}
+                            </Text>
+                          </View>
+                        )}
+                        {isOverpaid && (
+                          <View className="mt-2 flex-row items-center">
+                            <Ionicons name="alert-circle" size={14} color="#f87171" />
+                            <Text className="text-red-400 text-xs font-semibold ml-1">
+                              Overpayment: {formatCurrency(totalPaid - getCartTotal(), currency)} - Please adjust amount
+                            </Text>
+                          </View>
+                        )}
+                        {isFullyPaid && !isOverpaid && (
+                          <View className="mt-2 flex-row items-center">
+                            <Ionicons name="checkmark-circle" size={14} color="#4ade80" />
+                            <Text className="text-green-400 text-xs font-semibold ml-1">
+                              Payment Complete
+                            </Text>
+                          </View>
+                        )}
                       </View>
-                    ))}
-                  </View>
-                </>
-              )}
+                    </View>
 
-              {/* Complete Sale Button */}
-              <Pressable
-                onPress={() => {
-                  console.log("Complete Sale button tapped");
-                  Keyboard.dismiss();
-                  setTimeout(() => completeSale(), 100);
-                }}
-                className="rounded-2xl overflow-hidden mt-2"
-              >
-                <LinearGradient
-                  colors={["#22c55e", "#16a34a"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={{ paddingVertical: 20, alignItems: "center", borderRadius: 16 }}
-                >
-                  <Text className="text-white text-xl font-bold">Complete Sale</Text>
-                </LinearGradient>
-              </Pressable>
+                    {/* Action Buttons */}
+                    <View className="flex-row gap-3 pt-2">
+                      <Pressable
+                        onPress={() => {
+                          setShowPaymentModal(false);
+                          setCashAmount("");
+                          setMobileMoneyAmount("");
+                        }}
+                        className="flex-1 py-4 bg-white/10 border border-white/30 rounded-2xl items-center active:opacity-80"
+                      >
+                        <Text className="text-white font-semibold">Cancel</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          setTimeout(() => {
+                            if (!hasPayment) {
+                              setShowPaymentModal(false);
+                              setTimeout(() => setShowPaymentConfirmation(true), 100);
+                            } else {
+                              completeSale(isOverpaid);
+                            }
+                          }, 100);
+                        }}
+                        className="flex-1 rounded-2xl overflow-hidden active:opacity-90"
+                      >
+                        <LinearGradient
+                          colors={
+                            isOverpaid
+                              ? ["#f59e0b", "#ea580c"]
+                              : !hasPayment
+                              ? ["#f97316", "#dc2626"]
+                              : ["#3b82f6", "#8b5cf6"]
+                          }
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 1 }}
+                          style={{ paddingVertical: 16, alignItems: "center", borderRadius: 16 }}
+                        >
+                          <Text className="text-white text-base font-bold">
+                            {isOverpaid ? "Override & Process" : !hasPayment ? "Complete Without Payment" : "Process Payment"}
+                          </Text>
+                        </LinearGradient>
+                      </Pressable>
+                    </View>
+                  </>
+                );
+              })()}
             </ScrollView>
           </View>
         </View>
@@ -1843,125 +1831,164 @@ export default function CashierPOSScreen() {
                   </View>
 
                   {/* Add Payment Section */}
-                  <View className="bg-slate-700/50 rounded-2xl p-4 mb-4">
-                    <Text className="text-slate-300 font-semibold mb-3">Add Payment</Text>
+                  {(() => {
+                    const totalAmount = selectedUnpaidSale.totalAmount || selectedUnpaidSale.price;
+                    const previousPaid = selectedUnpaidSale.amountPaid || 0;
+                    const newPayments = getTotalUnpaidPaid();
+                    const totalPaid = previousPaid + newPayments;
+                    const isOverpaid = totalPaid > totalAmount;
+                    const isFullyPaid = totalPaid >= totalAmount;
+                    const hasPayment = newPayments > 0;
 
-                    {/* Payment Method */}
-                    <View className="flex-row gap-2 mb-4">
-                      <Pressable
-                        onPress={() => setCurrentPaymentMethod("cash")}
-                        className={`flex-1 py-3 rounded-xl items-center ${
-                          currentPaymentMethod === "cash" ? "bg-emerald-600" : "bg-slate-600"
-                        }`}
-                      >
-                        <Text
-                          className={
-                            currentPaymentMethod === "cash" ? "text-white font-semibold" : "text-slate-300"
-                          }
-                        >
-                          Cash
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => setCurrentPaymentMethod("mobile_money")}
-                        className={`flex-1 py-3 rounded-xl items-center ${
-                          currentPaymentMethod === "mobile_money" ? "bg-blue-600" : "bg-slate-600"
-                        }`}
-                      >
-                        <Text
-                          className={
-                            currentPaymentMethod === "mobile_money"
-                              ? "text-white font-semibold"
-                              : "text-slate-300"
-                          }
-                        >
-                          Mobile Money
-                        </Text>
-                      </Pressable>
-                    </View>
-
-                    {/* Amount */}
-                    <Text className="text-slate-300 font-semibold mb-2">Amount</Text>
-                    <TextInput
-                      value={currentPaymentAmount}
-                      onChangeText={setCurrentPaymentAmount}
-                      placeholder="Enter amount"
-                      keyboardType="decimal-pad"
-                      className="bg-slate-600 rounded-xl px-4 py-3.5 text-white mb-4"
-                      placeholderTextColor="#64748b"
-                    />
-
-                    <Pressable
-                      onPress={addUnpaidPayment}
-                      className="rounded-2xl overflow-hidden"
-                    >
-                      <LinearGradient
-                        colors={["#6366f1", "#4f46e5"]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={{ paddingVertical: 14, alignItems: "center", borderRadius: 16 }}
-                      >
-                        <Text className="text-white text-base font-bold">Add Payment</Text>
-                      </LinearGradient>
-                    </Pressable>
-                  </View>
-
-                  {/* Payments List */}
-                  {unpaidPayments.length > 0 && (
-                    <View className="bg-white rounded-2xl p-4 mb-5">
-                      <Text className="text-gray-700 font-semibold mb-3">New Payments</Text>
-                      <View className="gap-2">
-                        {unpaidPayments.map((payment) => (
+                    return (
+                      <>
+                        {/* Cash Input */}
+                        <View className="mb-4">
+                          <Text className="text-slate-300 font-medium mb-2">Cash Amount</Text>
                           <View
-                            key={payment.id}
-                            className="bg-gray-50 rounded-xl p-3 flex-row items-center justify-between"
+                            className={`flex-row items-center rounded-2xl px-4 ${
+                              isOverpaid && parseFloat(unpaidCashAmount || "0") > 0
+                                ? "bg-red-500/10 border-2 border-red-400/50"
+                                : "bg-white/10 border-2 border-white/20"
+                            }`}
                           >
-                            <View className="flex-row items-center gap-3">
-                              <View
-                                className={`w-10 h-10 rounded-full items-center justify-center ${
-                                  payment.method === "cash" ? "bg-green-100" : "bg-blue-100"
+                            <Text className="text-slate-400 text-lg font-medium">{currency === "USD" ? "$" : "₵"}</Text>
+                            <TextInput
+                              value={unpaidCashAmount}
+                              onChangeText={(val) => {
+                                if (val === "" || parseFloat(val) >= 0) {
+                                  setUnpaidCashAmount(val);
+                                }
+                              }}
+                              placeholder="0.00"
+                              keyboardType="decimal-pad"
+                              className="flex-1 py-3.5 px-2 text-white text-lg font-semibold"
+                              placeholderTextColor="#64748b"
+                            />
+                          </View>
+                        </View>
+
+                        {/* Mobile Money Input */}
+                        <View className="mb-4">
+                          <Text className="text-slate-300 font-medium mb-2">Mobile Money Amount</Text>
+                          <View
+                            className={`flex-row items-center rounded-2xl px-4 ${
+                              isOverpaid && parseFloat(unpaidMobileMoneyAmount || "0") > 0
+                                ? "bg-red-500/10 border-2 border-red-400/50"
+                                : "bg-white/10 border-2 border-white/20"
+                            }`}
+                          >
+                            <Text className="text-slate-400 text-lg font-medium">{currency === "USD" ? "$" : "₵"}</Text>
+                            <TextInput
+                              value={unpaidMobileMoneyAmount}
+                              onChangeText={(val) => {
+                                if (val === "" || parseFloat(val) >= 0) {
+                                  setUnpaidMobileMoneyAmount(val);
+                                }
+                              }}
+                              placeholder="0.00"
+                              keyboardType="decimal-pad"
+                              className="flex-1 py-3.5 px-2 text-white text-lg font-semibold"
+                              placeholderTextColor="#64748b"
+                            />
+                          </View>
+                        </View>
+
+                        {/* Payment Summary */}
+                        <View
+                          className={`p-4 rounded-2xl border mb-4 ${
+                            isOverpaid
+                              ? "bg-red-500/10 border-red-400/30"
+                              : isFullyPaid
+                              ? "bg-green-500/10 border-green-400/30"
+                              : "bg-blue-500/10 border-blue-400/30"
+                          }`}
+                        >
+                          <View className="mb-2">
+                            <View className="flex-row justify-between mb-2">
+                              <Text className="text-slate-300 text-sm">Cash:</Text>
+                              <Text className="text-white font-semibold">
+                                {formatCurrency(parseFloat(unpaidCashAmount) || 0, currency)}
+                              </Text>
+                            </View>
+                            <View className="flex-row justify-between mb-2">
+                              <Text className="text-slate-300 text-sm">Mobile Money:</Text>
+                              <Text className="text-white font-semibold">
+                                {formatCurrency(parseFloat(unpaidMobileMoneyAmount) || 0, currency)}
+                              </Text>
+                            </View>
+                            <View className="h-px bg-slate-600 my-2" />
+                            <View className="flex-row justify-between mb-2">
+                              <Text className="text-white font-semibold">New Payments:</Text>
+                              <Text
+                                className={`font-bold text-lg ${
+                                  isOverpaid ? "text-red-400" : hasPayment ? "text-blue-400" : "text-slate-400"
                                 }`}
                               >
-                                <Ionicons
-                                  name={payment.method === "cash" ? "cash" : "phone-portrait"}
-                                  size={18}
-                                  color={payment.method === "cash" ? "#16a34a" : "#2563eb"}
-                                />
-                              </View>
-                              <View>
-                                <Text className="text-gray-900 font-semibold">
-                                  {payment.method === "cash" ? "Cash" : "Mobile Money"}
-                                </Text>
-                                <Text className="text-gray-500 text-sm">
-                                  {formatCurrency(payment.amount, currency)}
-                                </Text>
-                              </View>
+                                {formatCurrency(newPayments, currency)}
+                              </Text>
                             </View>
-                            <Pressable
-                              onPress={() => removeUnpaidPayment(payment.id)}
-                              className="p-2 bg-red-50 rounded-lg"
-                            >
-                              <Ionicons name="trash-outline" size={16} color="#dc2626" />
-                            </Pressable>
+                            {isOverpaid && (
+                              <View className="mt-2 flex-row items-center">
+                                <Ionicons name="alert-circle" size={14} color="#f87171" />
+                                <Text className="text-red-400 text-xs font-semibold ml-1">
+                                  Overpayment: {formatCurrency(totalPaid - totalAmount, currency)} - Please adjust amount
+                                </Text>
+                              </View>
+                            )}
+                            {isFullyPaid && !isOverpaid && (
+                              <View className="mt-2 flex-row items-center">
+                                <Ionicons name="checkmark-circle" size={14} color="#4ade80" />
+                                <Text className="text-green-400 text-xs font-semibold ml-1">
+                                  Payment Complete
+                                </Text>
+                              </View>
+                            )}
                           </View>
-                        ))}
-                      </View>
-                    </View>
-                  )}
+                        </View>
 
-                  {/* Complete Payment Button */}
-                  <View className="mt-5">
-                    <Pressable
-                      onPress={() => {
-                        console.log("Complete Unpaid Payment button tapped");
-                        Keyboard.dismiss();
-                        setTimeout(() => completeUnpaidSalePayment(), 100);
-                      }}
-                      className="bg-green-600 rounded-2xl py-5 items-center active:opacity-80 shadow-lg"
-                    >
-                      <Text className="text-white text-xl font-bold">Update Payment</Text>
-                    </Pressable>
-                  </View>
+                        {/* Action Buttons */}
+                        <View className="flex-row gap-3 pt-2">
+                          <Pressable
+                            onPress={() => {
+                              setShowUnpaidPaymentModal(false);
+                              setUnpaidCashAmount("");
+                              setUnpaidMobileMoneyAmount("");
+                            }}
+                            className="flex-1 py-4 bg-white/10 border border-white/30 rounded-2xl items-center active:opacity-80"
+                          >
+                            <Text className="text-white font-semibold">Cancel</Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => {
+                              Keyboard.dismiss();
+                              setTimeout(() => {
+                                completeUnpaidSalePayment(isOverpaid);
+                              }, 100);
+                            }}
+                            className="flex-1 rounded-2xl overflow-hidden active:opacity-90"
+                          >
+                            <LinearGradient
+                              colors={
+                                isOverpaid
+                                  ? ["#f59e0b", "#ea580c"]
+                                  : !hasPayment
+                                  ? ["#f97316", "#dc2626"]
+                                  : ["#3b82f6", "#8b5cf6"]
+                              }
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 1 }}
+                              style={{ paddingVertical: 16, alignItems: "center", borderRadius: 16 }}
+                            >
+                              <Text className="text-white text-base font-bold">
+                                {isOverpaid ? "Override & Process" : "Update Payment"}
+                              </Text>
+                            </LinearGradient>
+                          </Pressable>
+                        </View>
+                      </>
+                    );
+                  })()}
                 </>
               )}
             </ScrollView>
