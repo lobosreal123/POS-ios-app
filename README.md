@@ -1,28 +1,72 @@
 # APPLE BAZAAR - Point of Sale System
 
-**Version**: 1.0.0 - Production Ready
-**Last Updated**: December 9, 2024
+**Version**: 1.1.0 - Liquid Glass UI
+**Last Updated**: December 11, 2024
 
 A complete Point of Sale system for iPhone retail management. Track buyers, device IMEI records, inventory, purchase history, and includes a full cashier system with split payment support.
 
 ---
 
-## 📚 Documentation Index
+## Latest Updates - December 11, 2024
 
-Start here based on your needs:
+### Liquid Glass Interface Design
+- Modern dark theme with frosted glass effects throughout the app
+- Translucent blur cards using expo-blur for a premium iOS feel
+- Gradient backgrounds and buttons for a polished look
+- Dark slate color palette with vibrant accent colors
+- Updated HomeScreen, UnpaidOrdersScreen with the new design language
 
-- **👤 User Guide**: See [Features](#features) section below
-- **👨‍💻 Developer Guide**: Read [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) for architecture and code patterns
-- **🚀 Adding Features**: See [CONTRIBUTING.md](./CONTRIBUTING.md) for step-by-step feature addition
-- **⚡ Quick Code Snippets**: Check [QUICK_REFERENCE.md](./QUICK_REFERENCE.md) for common tasks
-- **📦 Version History**: View [VERSION_HISTORY.md](./VERSION_HISTORY.md) for feature tracking and updates
-- **🛠️ System Instructions**: See [CLAUDE.md](./CLAUDE.md) for AI assistant guidelines
+### Receipt Modal Improvements
+- X button added to close receipt modal quickly
+- Auto-close after 5 seconds if no action is taken
+- Better UX for quick checkout flow
+
+### Admin Panel Scroll Controls
+- Scroll toggle button to enable/disable scrolling in inventory list
+- Scroll to Top button for quick navigation
+- Scroll to Bottom button for accessing items at the end
+
+### Inventory Reset Feature
+- Reset all inventory to zero with admin password confirmation
+- Useful for stock takes and inventory recounts
+- Protected by admin authentication
+
+### Add 10pcs Test Feature
+- Add 10 pieces to all inventory items for testing
+- Requires admin password confirmation
+- Great for demo purposes and testing
+
+### Enhanced Unpaid Orders Bar
+- Shows total unpaid value and order count on dashboard
+- Displays partial payment count
+- Clickable to navigate to full unpaid orders list
+- Call-to-action text for collecting payments
+
+### Pay Button on Unpaid Orders
+- Direct Pay Now button on each unpaid order card
+- Opens payment modal with cash and mobile money inputs
+- Auto-calculation of remaining balance
+- Overpayment warning displayed to cashier
+
+### Dual Payment Input
+- Cash and Mobile Money amount inputs side by side
+- Real-time calculation as you type
+- Shows new payment total and remaining balance
+- Handles partial payments elegantly
+
+### Dashboard-Style Add Device Modal
+- Cashier POS add item page redesigned to match dashboard style
+- Shows all in-stock devices in a clean list format
+- One-tap add to cart for any device
+- Displays stock quantity, price, and device details
+
+### Optional Customer Name
+- Customer selection is now optional
+- Prompt appears asking to add customer or skip
+- Uses "Unspecified Customer" when skipped
+- Faster checkout for walk-in sales
 
 ---
-
-## Latest Updates
-
-### December 9, 2024 - Business Customization & Receipt Generation
 
 **Receipt Printing After Sale** 🧾
 - After completing a sale, cashiers can immediately print or share the receipt

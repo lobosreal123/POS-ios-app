@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -20,6 +20,15 @@ export default function AdminScreen() {
   const [passwordInput, setPasswordInput] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("inventory");
   const [showAddModal, setShowAddModal] = useState(false);
+
+  // ScrollView ref for scroll controls
+  const scrollViewRef = useRef<ScrollView>(null);
+  const [scrollEnabled, setScrollEnabled] = useState(true);
+
+  // Admin password confirmation modal
+  const [showPasswordConfirmModal, setShowPasswordConfirmModal] = useState(false);
+  const [passwordConfirmInput, setPasswordConfirmInput] = useState("");
+  const [pendingAction, setPendingAction] = useState<"reset" | "add10" | null>(null);
 
   const inventory = usePOSStore((s) => s.inventory);
   const accessories = usePOSStore((s) => s.accessories);
@@ -311,6 +320,60 @@ export default function AdminScreen() {
     }
   };
 
+  // Scroll control handlers
+  const scrollToTop = () => {
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  const scrollToBottom = () => {
+    scrollViewRef.current?.scrollToEnd({ animated: true });
+  };
+
+  // Reset all inventory to zero (with password confirmation)
+  const handleResetInventory = () => {
+    setPendingAction("reset");
+    setShowPasswordConfirmModal(true);
+  };
+
+  // Add 10pcs to each inventory item (with password confirmation)
+  const handleAdd10ToAll = () => {
+    setPendingAction("add10");
+    setShowPasswordConfirmModal(true);
+  };
+
+  // Execute pending action after password confirmation
+  const executePendingAction = () => {
+    if (!verifyAdminPassword(passwordConfirmInput)) {
+      showErrorModal("Incorrect admin password");
+      setPasswordConfirmInput("");
+      return;
+    }
+
+    if (pendingAction === "reset") {
+      // Reset all inventory quantities to zero
+      inventory.forEach((item) => {
+        updateInventoryItem(item.id, { quantity: 0 });
+      });
+      accessories.forEach((item) => {
+        updateAccessory(item.id, { quantity: 0 });
+      });
+      showErrorModal("All inventory has been reset to zero!");
+    } else if (pendingAction === "add10") {
+      // Add 10 to each inventory item
+      inventory.forEach((item) => {
+        updateInventoryItem(item.id, { quantity: item.quantity + 10 });
+      });
+      accessories.forEach((item) => {
+        updateAccessory(item.id, { quantity: item.quantity + 10 });
+      });
+      showErrorModal("Added 10 pieces to all inventory items!");
+    }
+
+    setShowPasswordConfirmModal(false);
+    setPasswordConfirmInput("");
+    setPendingAction(null);
+  };
+
   if (!isAuthenticated) {
     return (
       <View className="flex-1 bg-gray-50 justify-center px-5">
@@ -444,9 +507,11 @@ export default function AdminScreen() {
       </View>
 
       <ScrollView
+        ref={scrollViewRef}
         className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 }}
+        scrollEnabled={scrollEnabled}
       >
         {/* Stats */}
         {activeTab === "inventory" && (
@@ -485,6 +550,62 @@ export default function AdminScreen() {
                     Load Test Data (10pcs each device)
                   </Text>
                 </Pressable>
+              </View>
+            )}
+
+            {/* Scroll Controls & Inventory Actions */}
+            {inventory.length > 0 && (
+              <View className="mt-4 gap-3">
+                {/* Scroll Controls */}
+                <View className="flex-row gap-2">
+                  <Pressable
+                    onPress={() => setScrollEnabled(!scrollEnabled)}
+                    className={`flex-1 py-3 rounded-xl items-center flex-row justify-center ${
+                      scrollEnabled ? "bg-gray-200" : "bg-orange-600"
+                    }`}
+                  >
+                    <Ionicons
+                      name={scrollEnabled ? "lock-open" : "lock-closed"}
+                      size={18}
+                      color={scrollEnabled ? "#374151" : "white"}
+                    />
+                    <Text className={`ml-2 font-semibold ${scrollEnabled ? "text-gray-700" : "text-white"}`}>
+                      {scrollEnabled ? "Scroll On" : "Scroll Off"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={scrollToTop}
+                    className="flex-1 py-3 bg-blue-600 rounded-xl items-center flex-row justify-center active:opacity-80"
+                  >
+                    <Ionicons name="arrow-up" size={18} color="white" />
+                    <Text className="text-white font-semibold ml-2">Top</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={scrollToBottom}
+                    className="flex-1 py-3 bg-blue-600 rounded-xl items-center flex-row justify-center active:opacity-80"
+                  >
+                    <Ionicons name="arrow-down" size={18} color="white" />
+                    <Text className="text-white font-semibold ml-2">Bottom</Text>
+                  </Pressable>
+                </View>
+
+                {/* Inventory Actions - Reset & Add 10 */}
+                <View className="flex-row gap-2">
+                  <Pressable
+                    onPress={handleResetInventory}
+                    className="flex-1 py-3 bg-red-600 rounded-xl items-center flex-row justify-center active:opacity-80"
+                  >
+                    <Ionicons name="refresh" size={18} color="white" />
+                    <Text className="text-white font-semibold ml-2">Reset to 0</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleAdd10ToAll}
+                    className="flex-1 py-3 bg-emerald-600 rounded-xl items-center flex-row justify-center active:opacity-80"
+                  >
+                    <Ionicons name="add-circle" size={18} color="white" />
+                    <Text className="text-white font-semibold ml-2">Add 10 Each</Text>
+                  </Pressable>
+                </View>
               </View>
             )}
           </View>
@@ -1443,6 +1564,71 @@ export default function AdminScreen() {
             >
               <Text className="text-white font-bold text-base">OK</Text>
             </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Password Confirmation Modal */}
+      <Modal
+        visible={showPasswordConfirmModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setShowPasswordConfirmModal(false);
+          setPasswordConfirmInput("");
+          setPendingAction(null);
+        }}
+      >
+        <View className="flex-1 bg-black/50 justify-center items-center px-6">
+          <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+            <View className={`w-14 h-14 rounded-full items-center justify-center self-center mb-4 ${
+              pendingAction === "reset" ? "bg-red-100" : "bg-emerald-100"
+            }`}>
+              <Ionicons
+                name={pendingAction === "reset" ? "warning" : "shield-checkmark"}
+                size={28}
+                color={pendingAction === "reset" ? "#dc2626" : "#059669"}
+              />
+            </View>
+            <Text className="text-xl font-bold text-gray-900 text-center mb-2">
+              {pendingAction === "reset" ? "Reset Inventory" : "Add 10 to All Items"}
+            </Text>
+            <Text className="text-gray-600 text-center mb-4">
+              {pendingAction === "reset"
+                ? "This will reset ALL inventory quantities to zero. Enter admin password to confirm."
+                : "This will add 10 pieces to each inventory item. Enter admin password to confirm."}
+            </Text>
+
+            <TextInput
+              value={passwordConfirmInput}
+              onChangeText={setPasswordConfirmInput}
+              placeholder="Enter admin password"
+              secureTextEntry
+              className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 mb-4"
+              placeholderTextColor="#9ca3af"
+              autoFocus
+            />
+
+            <View className="flex-row gap-3">
+              <Pressable
+                onPress={() => {
+                  setShowPasswordConfirmModal(false);
+                  setPasswordConfirmInput("");
+                  setPendingAction(null);
+                }}
+                className="flex-1 py-3.5 bg-gray-200 rounded-xl items-center"
+              >
+                <Text className="text-gray-700 font-bold">Cancel</Text>
+              </Pressable>
+              <Pressable
+                onPress={executePendingAction}
+                className={`flex-1 py-3.5 rounded-xl items-center ${
+                  pendingAction === "reset" ? "bg-red-600" : "bg-emerald-600"
+                }`}
+              >
+                <Text className="text-white font-bold">Confirm</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>

@@ -64,6 +64,7 @@ export default function CashierPOSScreen() {
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [printingReceipt, setPrintingReceipt] = useState(false);
   const [showPaymentConfirmation, setShowPaymentConfirmation] = useState(false);
+  const [showCustomerPrompt, setShowCustomerPrompt] = useState(false);
 
   // Device form
   const [selectedModel, setSelectedModel] = useState("");
@@ -120,6 +121,17 @@ export default function CashierPOSScreen() {
       }
     }
   }, [showIMEIModal]);
+
+  // Auto-close success modal after 5 seconds
+  useEffect(() => {
+    if (showSuccessModal) {
+      const timer = setTimeout(() => {
+        setShowSuccessModal(false);
+        setCompletedSale(null);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [showSuccessModal]);
 
   // Handle pending cart items from dashboard (multiple items with quantities)
   useEffect(() => {
@@ -359,11 +371,36 @@ export default function CashierPOSScreen() {
   };
 
   const proceedToIMEI = () => {
+    // If no customer selected, show prompt to add or skip
     if (!selectedBuyer) {
-      showErrorModal("Please select a customer");
+      setShowCustomerPrompt(true);
       return;
     }
 
+    if (cart.length === 0) {
+      showErrorModal("Cart is empty");
+      return;
+    }
+
+    const deviceItems = getDeviceCartItems();
+    if (deviceItems.length > 0) {
+      setShowIMEIModal(true);
+    } else {
+      proceedToPayment();
+    }
+  };
+
+  const proceedWithUnspecifiedCustomer = () => {
+    // Create an "Unspecified Customer" buyer entry
+    const unspecifiedBuyer: Buyer = {
+      id: "unspecified-" + uuidv4(),
+      name: "Unspecified Customer",
+      createdAt: new Date().toISOString(),
+    };
+    setSelectedBuyer(unspecifiedBuyer);
+    setShowCustomerPrompt(false);
+
+    // Continue the flow
     if (cart.length === 0) {
       showErrorModal("Cart is empty");
       return;
@@ -1008,7 +1045,7 @@ export default function CashierPOSScreen() {
         )}
       </ScrollView>
 
-      {/* Add Device Modal */}
+      {/* Add Device Modal - Dashboard Style */}
       <Modal
         visible={showAddDevice}
         animationType="slide"
@@ -1025,234 +1062,74 @@ export default function CashierPOSScreen() {
 
           <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
             <View className="px-5 pt-5">
-              {/* Model Picker */}
-              <Text className="text-gray-600 font-semibold mb-2 ml-1">iPhone Model</Text>
-              <Pressable
-                onPress={() => setShowModelPicker(!showModelPicker)}
-                className="bg-white rounded-2xl p-4 flex-row items-center justify-between mb-3"
-              >
-                <Text className={selectedModel ? "text-gray-900 font-medium" : "text-gray-400"}>
-                  {selectedModel || "Select model"}
-                </Text>
-                <Ionicons
-                  name={showModelPicker ? "chevron-up" : "chevron-down"}
-                  size={20}
-                  color="#9ca3af"
-                />
-              </Pressable>
-
-              {showModelPicker && (
-                <View className="bg-white rounded-2xl mb-3 max-h-64 overflow-hidden">
-                  <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}>
-                    {/* iPhone Models */}
-                    {iPhoneModels.map((device) => (
-                      <Pressable
-                        key={device.model}
-                        onPress={() => {
-                          setSelectedModel(device.model);
-                          setSelectedStorage("");
-                          setSelectedColor("");
-                          setShowModelPicker(false);
-                        }}
-                        className={`p-4 border-b border-gray-100 ${
-                          selectedModel === device.model ? "bg-blue-50" : ""
-                        }`}
+              {/* In Stock Devices - Dashboard Style Grid */}
+              {inventory.filter((item) => item.quantity > 0).length === 0 ? (
+                <View className="bg-white rounded-2xl p-8 items-center">
+                  <Ionicons name="cube-outline" size={48} color="#d1d5db" />
+                  <Text className="text-gray-400 mt-3 text-center">No devices in stock</Text>
+                  <Text className="text-gray-400 text-sm text-center mt-1">
+                    Add devices in Admin Panel
+                  </Text>
+                </View>
+              ) : (
+                <View className="bg-white rounded-2xl overflow-hidden">
+                  {inventory
+                    .filter((item) => item.quantity > 0)
+                    .map((device, index, arr) => (
+                      <View
+                        key={device.id}
+                        className={`p-4 ${index < arr.length - 1 ? "border-b border-gray-100" : ""}`}
                       >
-                        <Text
-                          className={
-                            selectedModel === device.model
-                              ? "text-blue-600 font-semibold"
-                              : "text-gray-900"
-                          }
-                        >
-                          {device.model}
-                        </Text>
-                      </Pressable>
-                    ))}
-
-                    {/* Divider */}
-                    {inventory.filter((item) => item.quantity > 0).length > 0 && (
-                      <View className="border-t-2 border-gray-200 px-4 py-2">
-                        <Text className="text-xs font-bold text-gray-500">OTHER ITEMS</Text>
-                      </View>
-                    )}
-
-                    {/* Custom Items from Inventory - Only in stock */}
-                    {inventory
-                      .filter((item) => item.quantity > 0)
-                      .map((item) => (
-                        <Pressable
-                          key={`custom-${item.id}`}
-                          onPress={() => {
-                            setSelectedModel(item.model);
-                            setSelectedStorage(item.storage);
-                            setSelectedColor(item.color);
-                            setShowModelPicker(false);
-                          }}
-                          className={`p-4 border-b border-gray-100 ${
-                            selectedModel === item.model ? "bg-blue-50" : ""
-                          }`}
-                        >
-                          <Text
-                            className={
-                              selectedModel === item.model
-                                ? "text-blue-600 font-semibold"
-                                : "text-gray-900"
-                            }
-                          >
-                            {item.model} ({item.storage}, {item.color})
-                          </Text>
-                          <Text className="text-emerald-600 text-xs font-semibold mt-1">
-                            {item.quantity} in stock
-                          </Text>
-                        </Pressable>
-                      ))}
-                  </ScrollView>
-                </View>
-              )}
-
-              {/* Storage */}
-              {selectedDevice && (
-                <View className="mb-3">
-                  <Text className="text-gray-600 font-semibold mb-2 ml-1">Storage</Text>
-                  <View className="flex-row flex-wrap gap-2">
-                    {selectedDevice.storageOptions.map((storage) => {
-                      // Check availability across all colors for this storage
-                      const hasStock = selectedDevice.colorOptions.some(color => {
-                        const item = getInventoryItem(selectedModel, storage, color, selectedCondition);
-                        return item && item.quantity > 0;
-                      });
-
-                      return (
-                        <Pressable
-                          key={storage}
-                          onPress={() => setSelectedStorage(storage)}
-                          className={`px-4 py-2.5 rounded-xl ${
-                            selectedStorage === storage ? "bg-gray-900" : hasStock ? "bg-white" : "bg-gray-200"
-                          }`}
-                          disabled={!hasStock}
-                        >
-                          <Text
-                            className={
-                              selectedStorage === storage
-                                ? "text-white font-semibold"
-                                : hasStock ? "text-gray-700" : "text-gray-400"
-                            }
-                          >
-                            {storage} {!hasStock && "(Sold Out)"}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              )}
-
-              {/* Custom Item Info */}
-              {isCustomItem && customItem && (
-                <View className="mb-3">
-                  <View className="bg-blue-50 rounded-2xl p-4 border border-blue-200">
-                    <Text className="text-gray-600 font-semibold mb-2">Item Details</Text>
-                    <View className="gap-2">
-                      <View className="flex-row justify-between">
-                        <Text className="text-gray-600">Storage:</Text>
-                        <Text className="text-gray-900 font-semibold">{customItem.storage}</Text>
-                      </View>
-                      <View className="flex-row justify-between">
-                        <Text className="text-gray-600">Color:</Text>
-                        <Text className="text-gray-900 font-semibold">{customItem.color}</Text>
-                      </View>
-                      <View className="flex-row justify-between">
-                        <Text className="text-gray-600">In Stock:</Text>
-                        <Text className={`font-semibold ${customItem.quantity > 0 ? "text-green-600" : "text-red-600"}`}>
-                          {customItem.quantity}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              )}
-
-              {/* Color */}
-              {selectedDevice && selectedStorage && (
-                <View className="mb-3">
-                  <Text className="text-gray-600 font-semibold mb-2 ml-1">Color</Text>
-                  <View className="flex-row flex-wrap gap-2">
-                    {selectedDevice.colorOptions.map((color) => {
-                      const item = getInventoryItem(selectedModel, selectedStorage, color, selectedCondition);
-                      const quantity = item?.quantity || 0;
-                      const isAvailable = quantity > 0;
-
-                      return (
-                        <Pressable
-                          key={color}
-                          onPress={() => setSelectedColor(color)}
-                          className={`px-4 py-2.5 rounded-xl ${
-                            selectedColor === color ? "bg-gray-900" : isAvailable ? "bg-white" : "bg-gray-200"
-                          }`}
-                          disabled={!isAvailable}
-                        >
-                          <View>
-                            <Text
-                              className={
-                                selectedColor === color
-                                  ? "text-white font-semibold"
-                                  : isAvailable ? "text-gray-700" : "text-gray-400"
-                              }
-                            >
-                              {color}
-                            </Text>
-                            {isAvailable ? (
-                              <Text
-                                className={`text-xs mt-0.5 ${
-                                  selectedColor === color ? "text-blue-200" : "text-gray-500"
-                                }`}
-                              >
-                                {quantity} remaining
-                              </Text>
-                            ) : (
-                              <Text className="text-xs mt-0.5 text-red-500 font-medium">
-                                Sold Out
-                              </Text>
-                            )}
+                        <View className="flex-row items-center">
+                          <View className="w-12 h-12 bg-emerald-100 rounded-xl items-center justify-center">
+                            <Ionicons name="phone-portrait" size={24} color="#059669" />
                           </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                          <View className="flex-1 ml-3">
+                            <Text className="text-gray-900 font-bold text-base" numberOfLines={1}>
+                              {device.model}
+                            </Text>
+                            <Text className="text-gray-500 text-sm mt-0.5" numberOfLines={1}>
+                              {device.storage} • {device.color} • {device.condition}
+                            </Text>
+                          </View>
+                        </View>
+                        <View className="mt-3 flex-row items-center justify-between">
+                          <View>
+                            <Text className="text-emerald-600 text-xs font-semibold">
+                              {device.quantity} in stock
+                            </Text>
+                            <Text className="text-gray-900 font-bold text-base mt-0.5">
+                              {formatCurrency(device.price, currency)}
+                            </Text>
+                          </View>
+                          <Pressable
+                            onPress={() => {
+                              const cartItem: CartItem = {
+                                id: uuidv4(),
+                                type: "device",
+                                name: `${device.model} ${device.storage} ${device.color}`,
+                                price: device.price,
+                                quantity: 1,
+                                details: {
+                                  model: device.model,
+                                  storage: device.storage,
+                                  color: device.color,
+                                  condition: device.condition,
+                                },
+                              };
+                              addToCart(cartItem);
+                              setShowAddDevice(false);
+                            }}
+                            className="px-4 py-2.5 bg-blue-600 rounded-xl items-center flex-row active:opacity-80"
+                          >
+                            <Ionicons name="add" size={18} color="white" />
+                            <Text className="text-white font-semibold ml-1">Add</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ))}
                 </View>
               )}
-
-              {/* Condition */}
-              <View className="mb-3">
-                <Text className="text-gray-600 font-semibold mb-2 ml-1">Condition</Text>
-                <View className="flex-row gap-2">
-                  {(["New", "Refurbished", "Used"] as const).map((cond) => (
-                    <Pressable
-                      key={cond}
-                      onPress={() => setSelectedCondition(cond)}
-                      className={`flex-1 py-3 rounded-xl items-center ${
-                        selectedCondition === cond ? "bg-gray-900" : "bg-white"
-                      }`}
-                    >
-                      <Text
-                        className={
-                          selectedCondition === cond ? "text-white font-semibold" : "text-gray-700"
-                        }
-                      >
-                        {cond}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-
-              <Pressable
-                onPress={handleAddDevice}
-                className="bg-blue-600 rounded-2xl py-4 items-center mt-2 active:opacity-80"
-              >
-                <Text className="text-white text-lg font-bold">Add to Cart</Text>
-              </Pressable>
             </View>
           </ScrollView>
         </View>
@@ -1957,6 +1834,17 @@ export default function CashierPOSScreen() {
       >
         <View className="flex-1 bg-black/50 justify-center items-center px-6">
           <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+            {/* X Close Button */}
+            <Pressable
+              onPress={() => {
+                setShowSuccessModal(false);
+                setCompletedSale(null);
+              }}
+              className="absolute top-4 right-4 w-8 h-8 bg-gray-100 rounded-full items-center justify-center z-10"
+            >
+              <Ionicons name="close" size={20} color="#6b7280" />
+            </Pressable>
+
             <View className="w-14 h-14 bg-green-100 rounded-full items-center justify-center self-center mb-4">
               <Ionicons name="checkmark-circle" size={32} color="#16a34a" />
             </View>
@@ -2090,6 +1978,52 @@ export default function CashierPOSScreen() {
             >
               <Text className="text-white font-bold text-base">OK</Text>
             </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Customer Prompt Modal */}
+      <Modal
+        visible={showCustomerPrompt}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCustomerPrompt(false)}
+      >
+        <View className="flex-1 bg-black/50 justify-center items-center px-6">
+          <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
+            <View className="w-14 h-14 bg-blue-100 rounded-full items-center justify-center self-center mb-4">
+              <Ionicons name="person-add" size={28} color="#2563eb" />
+            </View>
+            <Text className="text-xl font-bold text-gray-900 text-center mb-2">
+              Add Customer?
+            </Text>
+            <Text className="text-gray-600 text-center mb-6">
+              Would you like to add customer details for this sale, or continue without customer information?
+            </Text>
+            <View className="gap-3">
+              <Pressable
+                onPress={() => {
+                  setShowCustomerPrompt(false);
+                  setShowBuyerPicker(true);
+                }}
+                className="bg-blue-600 rounded-xl py-3.5 items-center active:opacity-80 flex-row justify-center"
+              >
+                <Ionicons name="person-add" size={20} color="white" />
+                <Text className="text-white font-bold text-base ml-2">Add Customer</Text>
+              </Pressable>
+              <Pressable
+                onPress={proceedWithUnspecifiedCustomer}
+                className="bg-gray-200 rounded-xl py-3.5 items-center active:opacity-80"
+              >
+                <Text className="text-gray-700 font-bold text-base">Skip - Use Unspecified</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setShowCustomerPrompt(false)}
+                className="py-2 items-center"
+              >
+                <Text className="text-gray-500 text-sm">Cancel</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>
