@@ -1838,9 +1838,9 @@ export default function CashierPOSScreen() {
                   </View>
                 </>
               )}
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+            </ScrollView>
+          </View>
+        </View>
       </Modal>
 
       {/* Success Modal with Print Option */}
