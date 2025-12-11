@@ -459,14 +459,6 @@ export default function CashierPOSScreen() {
       return;
     }
 
-    const totalPaid = getTotalPaid();
-    const remaining = getCartTotal() - totalPaid;
-
-    if (amount > remaining) {
-      showErrorModal(`Amount exceeds remaining balance of $${remaining}`);
-      return;
-    }
-
     const payment: Payment = {
       id: uuidv4(),
       method: currentPaymentMethod,
@@ -533,6 +525,13 @@ export default function CashierPOSScreen() {
     const amountPaid = getTotalPaid();
     const amountDue = totalAmount - amountPaid;
     console.log("Total:", totalAmount, "Paid:", amountPaid, "Due:", amountDue);
+
+    // Check if payment is overpaid and show warning
+    if (amountPaid > totalAmount) {
+      console.log("Payment overpaid, showing error");
+      showErrorModal(`Overpayment detected: ${formatCurrency(amountPaid - totalAmount, currency)}. Please adjust payments before completing.`);
+      return;
+    }
 
     // Check if payment is incomplete and show confirmation
     if (amountDue > 0) {
@@ -705,6 +704,12 @@ export default function CashierPOSScreen() {
     const newPayments = getTotalUnpaidPaid();
     const totalPaid = previousPaid + newPayments;
     const amountDue = totalAmount - totalPaid;
+
+    // Check for overpayment
+    if (totalPaid > totalAmount) {
+      showErrorModal(`Overpayment detected: ${formatCurrency(totalPaid - totalAmount, currency)}. Please adjust payments before completing.`);
+      return;
+    }
 
     let paymentStatus: "paid" | "unpaid" | "partial";
     if (amountDue <= 0) {
@@ -1480,8 +1485,44 @@ export default function CashierPOSScreen() {
               contentContainerStyle={{ paddingBottom: 20 }}
               keyboardShouldPersistTaps="handled"
             >
-              {/* Summary */}
+              {/* Payment Status Summary with Visual Indicators */}
               <View className="bg-slate-700/50 rounded-2xl p-4 mb-4">
+                <View className="flex-row items-center justify-between mb-3">
+                  <Text className="text-slate-300 font-semibold">Payment Summary</Text>
+                  {/* Status Indicator Badge */}
+                  <View
+                    className={`px-3 py-1 rounded-full ${
+                      getTotalPaid() > getCartTotal()
+                        ? "bg-red-500/20"
+                        : getTotalPaid() === getCartTotal()
+                        ? "bg-green-500/20"
+                        : getTotalPaid() > 0
+                        ? "bg-blue-500/20"
+                        : "bg-slate-600/50"
+                    }`}
+                  >
+                    <Text
+                      className={`text-xs font-bold ${
+                        getTotalPaid() > getCartTotal()
+                          ? "text-red-400"
+                          : getTotalPaid() === getCartTotal()
+                          ? "text-green-400"
+                          : getTotalPaid() > 0
+                          ? "text-blue-400"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      {getTotalPaid() > getCartTotal()
+                        ? "OVERPAID"
+                        : getTotalPaid() === getCartTotal()
+                        ? "COMPLETE"
+                        : getTotalPaid() > 0
+                        ? "PARTIAL"
+                        : "UNPAID"}
+                    </Text>
+                  </View>
+                </View>
+
                 <View className="flex-row items-center justify-between mb-2">
                   <Text className="text-slate-400">Total Amount:</Text>
                   <Text className="text-white font-bold text-xl">
@@ -1489,18 +1530,36 @@ export default function CashierPOSScreen() {
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-slate-400">Paid:</Text>
+                  <Text className="text-slate-400">Amount Paid:</Text>
                   <Text className="text-emerald-400 font-bold text-lg">
                     {formatCurrency(getTotalPaid(), currency)}
                   </Text>
                 </View>
                 <View className="h-px bg-slate-600 my-2" />
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-white font-semibold">Remaining:</Text>
-                  <Text className="text-red-400 font-bold text-xl">
-                    {formatCurrency(getCartTotal() - getTotalPaid(), currency)}
-                  </Text>
-                </View>
+
+                {/* Show Remaining or Overpayment */}
+                {getTotalPaid() > getCartTotal() ? (
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-1">
+                      <Ionicons name="alert-circle" size={16} color="#f87171" />
+                      <Text className="text-red-400 font-semibold">Overpayment:</Text>
+                    </View>
+                    <Text className="text-red-400 font-bold text-xl">
+                      +{formatCurrency(getTotalPaid() - getCartTotal(), currency)}
+                    </Text>
+                  </View>
+                ) : (
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-white font-semibold">Remaining:</Text>
+                    <Text
+                      className={`font-bold text-xl ${
+                        getCartTotal() - getTotalPaid() === 0 ? "text-green-400" : "text-red-400"
+                      }`}
+                    >
+                      {formatCurrency(getCartTotal() - getTotalPaid(), currency)}
+                    </Text>
+                  </View>
+                )}
               </View>
 
               {/* Payment Method */}
@@ -1663,9 +1722,56 @@ export default function CashierPOSScreen() {
             >
               {selectedUnpaidSale && (
                 <>
-                  {/* Order Details */}
+                  {/* Order Details with Status Indicator */}
                   <View className="bg-slate-700/50 rounded-2xl p-4 mb-4">
-                    <Text className="text-slate-300 font-semibold mb-3">Order Summary</Text>
+                    <View className="flex-row items-center justify-between mb-3">
+                      <Text className="text-slate-300 font-semibold">Order Summary</Text>
+                      {/* Status Indicator Badge */}
+                      {(() => {
+                        const totalAmount = selectedUnpaidSale.totalAmount || selectedUnpaidSale.price;
+                        const previousPaid = selectedUnpaidSale.amountPaid || 0;
+                        const newPayments = getTotalUnpaidPaid();
+                        const totalPaid = previousPaid + newPayments;
+                        const isOverpaid = totalPaid > totalAmount;
+                        const isComplete = totalPaid === totalAmount;
+                        const isPartial = totalPaid > 0 && totalPaid < totalAmount;
+
+                        return (
+                          <View
+                            className={`px-3 py-1 rounded-full ${
+                              isOverpaid
+                                ? "bg-red-500/20"
+                                : isComplete
+                                ? "bg-green-500/20"
+                                : isPartial
+                                ? "bg-blue-500/20"
+                                : "bg-slate-600/50"
+                            }`}
+                          >
+                            <Text
+                              className={`text-xs font-bold ${
+                                isOverpaid
+                                  ? "text-red-400"
+                                  : isComplete
+                                  ? "text-green-400"
+                                  : isPartial
+                                  ? "text-blue-400"
+                                  : "text-slate-400"
+                              }`}
+                            >
+                              {isOverpaid
+                                ? "OVERPAID"
+                                : isComplete
+                                ? "COMPLETE"
+                                : isPartial
+                                ? "PARTIAL"
+                                : "UNPAID"}
+                            </Text>
+                          </View>
+                        );
+                      })()}
+                    </View>
+
                     <View className="flex-row items-center justify-between mb-2">
                       <Text className="text-slate-400">Customer:</Text>
                       <Text className="text-white font-semibold">
@@ -1698,20 +1804,40 @@ export default function CashierPOSScreen() {
                         </Text>
                       </View>
                       <View className="border-t border-slate-600 mt-2 pt-2">
-                        <View className="flex-row items-center justify-between">
-                          <Text className="text-white font-bold">Remaining Due:</Text>
-                          <Text className="text-red-400 font-bold text-xl">
-                            {formatCurrency(
-                              Math.max(
-                                0,
-                                (selectedUnpaidSale.totalAmount || selectedUnpaidSale.price) -
-                                  (selectedUnpaidSale.amountPaid || 0) -
-                                  getTotalUnpaidPaid()
-                              ),
-                              currency
-                            )}
-                          </Text>
-                        </View>
+                        {(() => {
+                          const totalAmount = selectedUnpaidSale.totalAmount || selectedUnpaidSale.price;
+                          const previousPaid = selectedUnpaidSale.amountPaid || 0;
+                          const newPayments = getTotalUnpaidPaid();
+                          const totalPaid = previousPaid + newPayments;
+                          const remaining = totalAmount - totalPaid;
+
+                          if (totalPaid > totalAmount) {
+                            return (
+                              <View className="flex-row items-center justify-between">
+                                <View className="flex-row items-center gap-1">
+                                  <Ionicons name="alert-circle" size={16} color="#f87171" />
+                                  <Text className="text-red-400 font-bold">Overpayment:</Text>
+                                </View>
+                                <Text className="text-red-400 font-bold text-xl">
+                                  +{formatCurrency(totalPaid - totalAmount, currency)}
+                                </Text>
+                              </View>
+                            );
+                          } else {
+                            return (
+                              <View className="flex-row items-center justify-between">
+                                <Text className="text-white font-bold">Remaining Due:</Text>
+                                <Text
+                                  className={`font-bold text-xl ${
+                                    remaining === 0 ? "text-green-400" : "text-red-400"
+                                  }`}
+                                >
+                                  {formatCurrency(Math.max(0, remaining), currency)}
+                                </Text>
+                              </View>
+                            );
+                          }
+                        })()}
                       </View>
                     </View>
                   </View>
