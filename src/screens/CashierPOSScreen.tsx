@@ -20,6 +20,7 @@ import { CartItem, iPhoneModels, Buyer, Sale, Payment, Accessory } from "../type
 import { v4 as uuidv4 } from "uuid";
 import { formatCurrency } from "../utils/currency";
 import { printReceipt, shareReceipt, ReceiptData } from "../utils/receiptGenerator";
+import { LinearGradient } from "expo-linear-gradient";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -1454,67 +1455,68 @@ export default function CashierPOSScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Payment Modal */}
+      {/* Payment Modal - Glass Theme */}
       <Modal
         visible={showPaymentModal}
+        transparent
         animationType="slide"
-        presentationStyle="fullScreen"
         onRequestClose={() => setShowPaymentModal(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          className="flex-1 bg-gray-50"
-        >
-          <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
-            <Text className="text-2xl font-bold text-gray-900">Payment</Text>
-            <Pressable onPress={() => setShowPaymentModal(false)} className="p-2">
-              <Ionicons name="close" size={28} color="#6b7280" />
-            </Pressable>
-          </View>
+        <View className="flex-1 bg-black/60 justify-end">
+          <View className="bg-slate-800 rounded-t-3xl p-6 max-h-[85%]">
+            {/* Header */}
+            <View className="flex-row items-center justify-between mb-4">
+              <Text className="text-xl font-bold text-white">Payment</Text>
+              <Pressable
+                onPress={() => setShowPaymentModal(false)}
+                className="w-8 h-8 bg-slate-700 rounded-full items-center justify-center"
+              >
+                <Ionicons name="close" size={20} color="#94a3b8" />
+              </Pressable>
+            </View>
 
-          <ScrollView
-            className="flex-1"
-            contentContainerStyle={{ paddingBottom: 120 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View className="px-5 pt-5">
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 20 }}
+              keyboardShouldPersistTaps="handled"
+            >
               {/* Summary */}
-              <View className="bg-white rounded-2xl p-4 mb-5">
+              <View className="bg-slate-700/50 rounded-2xl p-4 mb-4">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-gray-600">Total Amount:</Text>
-                  <Text className="text-gray-900 font-bold text-xl">
+                  <Text className="text-slate-400">Total Amount:</Text>
+                  <Text className="text-white font-bold text-xl">
                     {formatCurrency(getCartTotal(), currency)}
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-gray-600">Paid:</Text>
-                  <Text className="text-green-600 font-bold text-lg">
+                  <Text className="text-slate-400">Paid:</Text>
+                  <Text className="text-emerald-400 font-bold text-lg">
                     {formatCurrency(getTotalPaid(), currency)}
                   </Text>
                 </View>
-                <View className="h-px bg-gray-200 my-2" />
+                <View className="h-px bg-slate-600 my-2" />
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-gray-900 font-semibold">Remaining:</Text>
-                  <Text className="text-red-600 font-bold text-xl">
+                  <Text className="text-white font-semibold">Remaining:</Text>
+                  <Text className="text-red-400 font-bold text-xl">
                     {formatCurrency(getCartTotal() - getTotalPaid(), currency)}
                   </Text>
                 </View>
               </View>
 
               {/* Payment Method */}
-              <Text className="text-gray-700 font-semibold mb-3">Add Payment</Text>
-              <View className="flex-row gap-2 mb-3">
+              <Text className="text-slate-300 font-semibold mb-3">Add Payment</Text>
+              <View className="flex-row gap-2 mb-4">
                 <Pressable
                   onPress={() => setCurrentPaymentMethod("cash")}
                   className={`flex-1 py-3 rounded-xl items-center ${
-                    currentPaymentMethod === "cash" ? "bg-green-600" : "bg-white"
+                    currentPaymentMethod === "cash" ? "bg-emerald-600" : "bg-slate-700/50"
                   }`}
                 >
                   <Text
                     className={
                       currentPaymentMethod === "cash"
                         ? "text-white font-semibold"
-                        : "text-gray-700"
+                        : "text-slate-300"
                     }
                   >
                     Cash
@@ -1523,14 +1525,14 @@ export default function CashierPOSScreen() {
                 <Pressable
                   onPress={() => setCurrentPaymentMethod("mobile_money")}
                   className={`flex-1 py-3 rounded-xl items-center ${
-                    currentPaymentMethod === "mobile_money" ? "bg-blue-600" : "bg-white"
+                    currentPaymentMethod === "mobile_money" ? "bg-blue-600" : "bg-slate-700/50"
                   }`}
                 >
                   <Text
                     className={
                       currentPaymentMethod === "mobile_money"
                         ? "text-white font-semibold"
-                        : "text-gray-700"
+                        : "text-slate-300"
                     }
                   >
                     Mobile Money
@@ -1539,64 +1541,71 @@ export default function CashierPOSScreen() {
               </View>
 
               {/* Amount Input */}
-              <View className="bg-white rounded-2xl p-4 mb-3">
-                <Text className="text-gray-600 font-semibold mb-2">Amount</Text>
-                <View className="flex-row items-center bg-gray-100 rounded-xl px-4">
-                  <Text className="text-gray-500 text-lg font-medium">$</Text>
+              <View className="bg-slate-700/50 rounded-2xl p-4 mb-3">
+                <Text className="text-slate-300 font-semibold mb-2">Amount</Text>
+                <View className="flex-row items-center bg-slate-600 rounded-xl px-4">
+                  <Text className="text-slate-400 text-lg font-medium">$</Text>
                   <TextInput
                     value={currentPaymentAmount}
                     onChangeText={setCurrentPaymentAmount}
                     placeholder="0"
                     keyboardType="numeric"
-                    className="flex-1 py-3.5 px-2 text-gray-900 text-lg font-semibold"
-                    placeholderTextColor="#9ca3af"
+                    className="flex-1 py-3.5 px-2 text-white text-lg font-semibold"
+                    placeholderTextColor="#64748b"
                   />
                 </View>
               </View>
 
               <Pressable
                 onPress={addPayment}
-                className="bg-gray-900 rounded-2xl py-3.5 items-center mb-5 active:opacity-80"
+                className="rounded-2xl overflow-hidden mb-4"
               >
-                <Text className="text-white text-base font-bold">Add Payment</Text>
+                <LinearGradient
+                  colors={["#6366f1", "#4f46e5"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ paddingVertical: 14, alignItems: "center", borderRadius: 16 }}
+                >
+                  <Text className="text-white text-base font-bold">Add Payment</Text>
+                </LinearGradient>
               </Pressable>
 
               {/* Payments List */}
               {payments.length > 0 && (
                 <>
-                  <Text className="text-gray-700 font-semibold mb-3">Payments</Text>
-                  <View className="gap-2 mb-5">
+                  <Text className="text-slate-300 font-semibold mb-3">Payments Added</Text>
+                  <View className="gap-2 mb-4">
                     {payments.map((payment) => (
                       <View
                         key={payment.id}
-                        className="bg-white rounded-xl p-3 flex-row items-center justify-between"
+                        className="bg-slate-700/50 rounded-xl p-3 flex-row items-center justify-between"
                       >
                         <View className="flex-row items-center gap-3">
                           <View
                             className={`w-10 h-10 rounded-full items-center justify-center ${
-                              payment.method === "cash" ? "bg-green-100" : "bg-blue-100"
+                              payment.method === "cash" ? "bg-emerald-500/30" : "bg-blue-500/30"
                             }`}
                           >
                             <Ionicons
                               name={payment.method === "cash" ? "cash" : "phone-portrait"}
                               size={18}
-                              color={payment.method === "cash" ? "#16a34a" : "#2563eb"}
+                              color={payment.method === "cash" ? "#34d399" : "#60a5fa"}
                             />
                           </View>
                           <View>
-                            <Text className="text-gray-900 font-semibold">
+                            <Text className="text-white font-semibold">
                               {payment.method === "cash" ? "Cash" : "Mobile Money"}
                             </Text>
-                            <Text className="text-gray-500 text-sm">
+                            <Text className="text-slate-400 text-sm">
                               {formatCurrency(payment.amount, currency)}
                             </Text>
                           </View>
                         </View>
                         <Pressable
                           onPress={() => removePayment(payment.id)}
-                          className="p-2 bg-red-50 rounded-lg"
+                          className="p-2 bg-red-500/20 rounded-lg"
                         >
-                          <Ionicons name="trash-outline" size={16} color="#dc2626" />
+                          <Ionicons name="trash-outline" size={16} color="#f87171" />
                         </Pressable>
                       </View>
                     ))}
@@ -1605,87 +1614,93 @@ export default function CashierPOSScreen() {
               )}
 
               {/* Complete Sale Button */}
-              <View className="mt-5">
-                <Pressable
-                  onPress={() => {
-                    console.log("Complete Sale button tapped");
-                    Keyboard.dismiss();
-                    setTimeout(() => completeSale(), 100);
-                  }}
-                  className="bg-green-600 rounded-2xl py-5 items-center active:opacity-80 shadow-lg"
+              <Pressable
+                onPress={() => {
+                  console.log("Complete Sale button tapped");
+                  Keyboard.dismiss();
+                  setTimeout(() => completeSale(), 100);
+                }}
+                className="rounded-2xl overflow-hidden mt-2"
+              >
+                <LinearGradient
+                  colors={["#22c55e", "#16a34a"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ paddingVertical: 20, alignItems: "center", borderRadius: 16 }}
                 >
                   <Text className="text-white text-xl font-bold">Complete Sale</Text>
-                </Pressable>
-              </View>
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+                </LinearGradient>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </View>
       </Modal>
 
-      {/* Unpaid Payment Modal */}
+      {/* Unpaid Payment Modal - Glass Theme */}
       <Modal
         visible={showUnpaidPaymentModal}
+        transparent
         animationType="slide"
-        presentationStyle="fullScreen"
         onRequestClose={() => setShowUnpaidPaymentModal(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          className="flex-1 bg-gray-50"
-        >
-          <View className="px-5 pt-12 pb-3 flex-row items-center justify-between bg-white">
-            <Text className="text-2xl font-bold text-gray-900">Complete Payment</Text>
-            <Pressable onPress={() => setShowUnpaidPaymentModal(false)} className="p-2">
-              <Ionicons name="close" size={28} color="#6b7280" />
-            </Pressable>
-          </View>
+        <View className="flex-1 bg-black/60 justify-end">
+          <View className="bg-slate-800 rounded-t-3xl p-6 max-h-[85%]">
+            {/* Header */}
+            <View className="flex-row items-center justify-between mb-4">
+              <Text className="text-xl font-bold text-white">Complete Payment</Text>
+              <Pressable
+                onPress={() => setShowUnpaidPaymentModal(false)}
+                className="w-8 h-8 bg-slate-700 rounded-full items-center justify-center"
+              >
+                <Ionicons name="close" size={20} color="#94a3b8" />
+              </Pressable>
+            </View>
 
-          <ScrollView
-            className="flex-1"
-            contentContainerStyle={{ paddingBottom: 120 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View className="px-5 pt-5">
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 20 }}
+              keyboardShouldPersistTaps="handled"
+            >
               {selectedUnpaidSale && (
                 <>
                   {/* Order Details */}
-                  <View className="bg-white rounded-2xl p-4 mb-5">
-                    <Text className="text-gray-900 font-bold text-lg mb-3">Order Details</Text>
+                  <View className="bg-slate-700/50 rounded-2xl p-4 mb-4">
+                    <Text className="text-slate-300 font-semibold mb-3">Order Summary</Text>
                     <View className="flex-row items-center justify-between mb-2">
-                      <Text className="text-gray-600">Customer:</Text>
-                      <Text className="text-gray-900 font-semibold">
+                      <Text className="text-slate-400">Customer:</Text>
+                      <Text className="text-white font-semibold">
                         {selectedUnpaidSale.buyerName}
                       </Text>
                     </View>
                     <View className="flex-row items-center justify-between mb-2">
-                      <Text className="text-gray-600">Date:</Text>
-                      <Text className="text-gray-900 font-semibold">
+                      <Text className="text-slate-400">Date:</Text>
+                      <Text className="text-white font-semibold">
                         {selectedUnpaidSale.saleDate}
                       </Text>
                     </View>
-                    <View className="border-t border-gray-100 mt-3 pt-3">
+                    <View className="border-t border-slate-600 mt-3 pt-3">
                       <View className="flex-row items-center justify-between mb-2">
-                        <Text className="text-gray-600">Total Amount:</Text>
-                        <Text className="text-gray-900 font-bold text-xl">
+                        <Text className="text-slate-400">Total Amount:</Text>
+                        <Text className="text-white font-bold text-xl">
                           {formatCurrency(selectedUnpaidSale.totalAmount || selectedUnpaidSale.price, currency)}
                         </Text>
                       </View>
                       <View className="flex-row items-center justify-between mb-2">
-                        <Text className="text-gray-600">Previously Paid:</Text>
-                        <Text className="text-green-600 font-semibold">
+                        <Text className="text-slate-400">Previously Paid:</Text>
+                        <Text className="text-emerald-400 font-semibold">
                           {formatCurrency(selectedUnpaidSale.amountPaid || 0, currency)}
                         </Text>
                       </View>
                       <View className="flex-row items-center justify-between mb-2">
-                        <Text className="text-gray-600">New Payments:</Text>
-                        <Text className="text-blue-600 font-semibold">
+                        <Text className="text-slate-400">New Payments:</Text>
+                        <Text className="text-blue-400 font-semibold">
                           {formatCurrency(getTotalUnpaidPaid(), currency)}
                         </Text>
                       </View>
-                      <View className="border-t border-gray-200 mt-2 pt-2">
+                      <View className="border-t border-slate-600 mt-2 pt-2">
                         <View className="flex-row items-center justify-between">
-                          <Text className="text-gray-900 font-bold">Remaining Due:</Text>
-                          <Text className="text-red-600 font-bold text-xl">
+                          <Text className="text-white font-bold">Remaining Due:</Text>
+                          <Text className="text-red-400 font-bold text-xl">
                             {formatCurrency(
                               Math.max(
                                 0,
@@ -1702,21 +1717,20 @@ export default function CashierPOSScreen() {
                   </View>
 
                   {/* Add Payment Section */}
-                  <View className="bg-white rounded-2xl p-4 mb-5">
-                    <Text className="text-gray-900 font-bold text-lg mb-3">Add Payment</Text>
+                  <View className="bg-slate-700/50 rounded-2xl p-4 mb-4">
+                    <Text className="text-slate-300 font-semibold mb-3">Add Payment</Text>
 
                     {/* Payment Method */}
-                    <Text className="text-gray-600 font-semibold mb-2 ml-1">Payment Method</Text>
                     <View className="flex-row gap-2 mb-4">
                       <Pressable
                         onPress={() => setCurrentPaymentMethod("cash")}
                         className={`flex-1 py-3 rounded-xl items-center ${
-                          currentPaymentMethod === "cash" ? "bg-green-600" : "bg-gray-100"
+                          currentPaymentMethod === "cash" ? "bg-emerald-600" : "bg-slate-600"
                         }`}
                       >
                         <Text
                           className={
-                            currentPaymentMethod === "cash" ? "text-white font-semibold" : "text-gray-700"
+                            currentPaymentMethod === "cash" ? "text-white font-semibold" : "text-slate-300"
                           }
                         >
                           Cash
@@ -1725,14 +1739,14 @@ export default function CashierPOSScreen() {
                       <Pressable
                         onPress={() => setCurrentPaymentMethod("mobile_money")}
                         className={`flex-1 py-3 rounded-xl items-center ${
-                          currentPaymentMethod === "mobile_money" ? "bg-blue-600" : "bg-gray-100"
+                          currentPaymentMethod === "mobile_money" ? "bg-blue-600" : "bg-slate-600"
                         }`}
                       >
                         <Text
                           className={
                             currentPaymentMethod === "mobile_money"
                               ? "text-white font-semibold"
-                              : "text-gray-700"
+                              : "text-slate-300"
                           }
                         >
                           Mobile Money
@@ -1741,21 +1755,28 @@ export default function CashierPOSScreen() {
                     </View>
 
                     {/* Amount */}
-                    <Text className="text-gray-600 font-semibold mb-2 ml-1">Amount</Text>
+                    <Text className="text-slate-300 font-semibold mb-2">Amount</Text>
                     <TextInput
                       value={currentPaymentAmount}
                       onChangeText={setCurrentPaymentAmount}
                       placeholder="Enter amount"
                       keyboardType="decimal-pad"
-                      className="bg-gray-100 rounded-xl px-4 py-3.5 text-gray-900 mb-4"
-                      placeholderTextColor="#9ca3af"
+                      className="bg-slate-600 rounded-xl px-4 py-3.5 text-white mb-4"
+                      placeholderTextColor="#64748b"
                     />
 
                     <Pressable
                       onPress={addUnpaidPayment}
-                      className="bg-gray-900 rounded-2xl py-3.5 items-center active:opacity-80"
+                      className="rounded-2xl overflow-hidden"
                     >
-                      <Text className="text-white text-base font-bold">Add Payment</Text>
+                      <LinearGradient
+                        colors={["#6366f1", "#4f46e5"]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={{ paddingVertical: 14, alignItems: "center", borderRadius: 16 }}
+                      >
+                        <Text className="text-white text-base font-bold">Add Payment</Text>
+                      </LinearGradient>
                     </Pressable>
                   </View>
 
