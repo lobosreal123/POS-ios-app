@@ -34,9 +34,10 @@ A complete Point of Sale system for iPhone retail management. Track buyers, devi
 - Updated HomeScreen, UnpaidOrdersScreen with the new design language
 
 ### Receipt Modal Improvements
-- X button added to close receipt modal quickly
-- Auto-close after 5 seconds if no action is taken
-- Better UX for quick checkout flow
+- Print or Share buttons trigger 5-second auto-close timer
+- Modal stays open until receipt action is taken
+- X button available for immediate close
+- Clean UX for quick checkout flow
 
 ### Admin Panel Scroll Controls
 - Scroll toggle button to enable/disable scrolling in inventory list

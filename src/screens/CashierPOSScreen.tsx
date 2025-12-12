@@ -67,6 +67,7 @@ export default function CashierPOSScreen() {
   const [printingReceipt, setPrintingReceipt] = useState(false);
   const [showPaymentConfirmation, setShowPaymentConfirmation] = useState(false);
   const [showCustomerPrompt, setShowCustomerPrompt] = useState(false);
+  const autoCloseTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Device form
   const [selectedModel, setSelectedModel] = useState("");
@@ -124,14 +125,11 @@ export default function CashierPOSScreen() {
     }
   }, [showIMEIModal]);
 
-  // Auto-close success modal after 5 seconds
+  // Clean up timer when modal closes
   useEffect(() => {
-    if (showSuccessModal) {
-      const timer = setTimeout(() => {
-        setShowSuccessModal(false);
-        setCompletedSale(null);
-      }, 5000);
-      return () => clearTimeout(timer);
+    if (!showSuccessModal && autoCloseTimerRef.current) {
+      clearTimeout(autoCloseTimerRef.current);
+      autoCloseTimerRef.current = null;
     }
   }, [showSuccessModal]);
 
@@ -765,8 +763,12 @@ export default function CashierPOSScreen() {
       };
 
       await printReceipt(receiptData);
-      setShowSuccessModal(false);
-      setCompletedSale(null);
+
+      // Start 5-second auto-close timer after print is clicked
+      autoCloseTimerRef.current = setTimeout(() => {
+        setShowSuccessModal(false);
+        setCompletedSale(null);
+      }, 5000);
     } catch (error) {
       showErrorModal("Failed to print receipt. Please try again.");
     } finally {
@@ -789,8 +791,12 @@ export default function CashierPOSScreen() {
       };
 
       await shareReceipt(receiptData);
-      setShowSuccessModal(false);
-      setCompletedSale(null);
+
+      // Start 5-second auto-close timer after share is clicked
+      autoCloseTimerRef.current = setTimeout(() => {
+        setShowSuccessModal(false);
+        setCompletedSale(null);
+      }, 5000);
     } catch (error) {
       showErrorModal("Failed to share receipt. Please try again.");
     } finally {
