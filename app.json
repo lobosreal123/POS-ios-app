@@ -16,6 +16,7 @@
         "NSCameraUsageDescription": "This app requires camera access for scanning barcodes and QR codes.",
         "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to save receipts and invoices.",
         "NSLocationWhenInUseUsageDescription": "Location is used to track store location for sales records.",
+        "NSCalendarsUsageDescription": "This app may use calendar data to schedule inventory checks and sales reporting.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
