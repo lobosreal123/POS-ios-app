@@ -15,7 +15,8 @@
       "infoPlist": {
         "NSCameraUsageDescription": "This app requires camera access for scanning barcodes and QR codes.",
         "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to save receipts and invoices.",
-        "NSLocationWhenInUseUsageDescription": "Location is used to track store location for sales records."
+        "NSLocationWhenInUseUsageDescription": "Location is used to track store location for sales records.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -29,6 +30,11 @@
       "image": "./assets/icon.png"
     },
     "icon": "./assets/icon.png",
-    "primaryColor": "#1e3a5f"
+    "primaryColor": "#1e3a5f",
+    "extra": {
+      "eas": {
+        "projectId": "2d006802-5482-48e2-8195-75300233308d"
+      }
+    }
   }
 }
