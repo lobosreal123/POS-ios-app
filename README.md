@@ -1,13 +1,67 @@
 # APPLE BAZAAR - Point of Sale System
 
-**Version**: 1.1.0 - Liquid Glass UI
-**Last Updated**: December 11, 2024
+**Version**: 1.1.0 - Analytics & UI Enhancement
+**Last Updated**: December 12, 2024
 
 A complete Point of Sale system for iPhone retail management. Track buyers, device IMEI records, inventory, purchase history, and includes a full cashier system with split payment support.
 
 ---
 
-## Latest Updates - December 11, 2024
+## Latest Updates - Version 1.1.0 (December 12, 2024)
+
+### 🏠 Home Screen Improvements
+- **Unpaid Orders Card**: Replaced "Total Sales" with prominent "Unpaid Orders" card
+  - Shows real-time count of unpaid orders
+  - Displays total amount due with red alert styling when orders are unpaid
+  - Shows green checkmark with "All paid" when no unpaid orders
+  - Tappable to navigate directly to Unpaid Orders screen
+  - Dynamic color coding (red for unpaid, green for all paid)
+
+### 📊 Admin Panel Analytics Tab
+- **New Analytics Section**: Complete sales analytics dashboard
+  - **Summary Stats**: Total Sales count and Total Revenue with gradient cards
+  - **Daily Revenue Chart**: Visual bar chart showing last 30 days of paid sales revenue
+    - Horizontal scrollable chart with date labels
+    - Hover shows exact revenue amount per day
+    - Automatically adjusts bar height based on maximum revenue
+  - **Top Selling Devices**: Ranked list of best-selling products
+    - Shows top 10 devices by quantity sold
+    - Gold/Silver/Bronze medals for top 3 performers
+    - Badge showing quantity sold for each device
+  - **Top Cashiers**: Performance ranking of cashier staff
+    - Sorted by total revenue generated
+    - Shows sales count and revenue per cashier
+    - Avatar with initial for each cashier
+    - Gold/Silver/Bronze highlighting for top 3
+  - All analytics filter to paid sales only for accurate reporting
+
+### 💎 Enhanced Admin Inventory Stats
+- **Larger, More Visible Panels**:
+  - Increased icon size to 36px in 16x16 containers
+  - Text-5xl font for numbers (large, bold, and prominent)
+  - Icons positioned at top of cards for better visual hierarchy
+  - Added elevation shadows for depth (shadowOpacity: 0.3, elevation: 8)
+  - 24px border radius for premium look
+  - 24px padding for breathing room
+  - Brighter icon backgrounds (25% opacity)
+- **Enhanced Information Display**:
+  - Shows total quantity across all products
+  - Displays count of unique products
+  - Total inventory value with currency formatting
+  - "Inventory worth" subtitle for context
+- Beautiful gradient cards (Orange for Total Items, Green for Total Value)
+- Auto-adjusting text size to prevent overflow
+
+### 🔒 Admin Security Enhancement
+- **Removed Quantity Controls**: +/- buttons removed from inventory and accessories
+  - Prevents accidental inventory adjustments
+  - Quantity now displayed as read-only
+  - Still can use "Reset to 0" and "Add 10 Each" buttons (both require password)
+  - Safer inventory management workflow
+
+---
+
+## Previous Updates - December 11, 2024
 
 ### Enhanced Payment System with Direct Input
 - **Direct Cash & Mobile Money Inputs**: Enter payment amounts directly without "Add Payment" buttons
