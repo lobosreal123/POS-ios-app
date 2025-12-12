@@ -723,32 +723,11 @@ export default function AdminScreen() {
                           </Text>
                         </View>
 
-                        <View className="flex-row items-center gap-3">
-                          <Pressable
-                            onPress={() => {
-                              const newQuantity = item.quantity - 1;
-                              if (newQuantity >= 0) {
-                                updateInventoryItem(item.id, { quantity: newQuantity });
-                              }
-                            }}
-                            className="w-9 h-9 bg-slate-700 rounded-lg items-center justify-center active:bg-slate-600"
-                          >
-                            <Ionicons name="remove" size={20} color="white" />
-                          </Pressable>
-                          <View className="px-4 py-2 bg-slate-700 rounded-lg min-w-16 items-center">
-                            <Text className="text-slate-400 text-xs">QTY</Text>
-                            <Text className="text-white font-bold text-xl">
-                              {item.quantity}
-                            </Text>
-                          </View>
-                          <Pressable
-                            onPress={() =>
-                              updateInventoryItem(item.id, { quantity: item.quantity + 1 })
-                            }
-                            className="w-9 h-9 bg-slate-700 rounded-lg items-center justify-center active:bg-slate-600"
-                          >
-                            <Ionicons name="add" size={20} color="white" />
-                          </Pressable>
+                        <View className="px-4 py-2 bg-slate-700 rounded-lg min-w-16 items-center">
+                          <Text className="text-slate-400 text-xs">QTY</Text>
+                          <Text className="text-white font-bold text-xl">
+                            {item.quantity}
+                          </Text>
                         </View>
                       </View>
                     </View>
@@ -795,32 +774,11 @@ export default function AdminScreen() {
                           </Text>
                         </View>
 
-                        <View className="flex-row items-center gap-3">
-                          <Pressable
-                            onPress={() => {
-                              const newQuantity = item.quantity - 1;
-                              if (newQuantity >= 0) {
-                                updateAccessory(item.id, { quantity: newQuantity });
-                              }
-                            }}
-                            className="w-9 h-9 bg-slate-700 rounded-lg items-center justify-center active:bg-slate-600"
-                          >
-                            <Ionicons name="remove" size={20} color="white" />
-                          </Pressable>
-                          <View className="px-4 py-2 bg-slate-700 rounded-lg min-w-16 items-center">
-                            <Text className="text-slate-400 text-xs">QTY</Text>
-                            <Text className="text-white font-bold text-xl">
-                              {item.quantity}
-                            </Text>
-                          </View>
-                          <Pressable
-                            onPress={() =>
-                              updateAccessory(item.id, { quantity: item.quantity + 1 })
-                            }
-                            className="w-9 h-9 bg-slate-700 rounded-lg items-center justify-center active:bg-slate-600"
-                          >
-                            <Ionicons name="add" size={20} color="white" />
-                          </Pressable>
+                        <View className="px-4 py-2 bg-slate-700 rounded-lg min-w-16 items-center">
+                          <Text className="text-slate-400 text-xs">QTY</Text>
+                          <Text className="text-white font-bold text-xl">
+                            {item.quantity}
+                          </Text>
                         </View>
                       </View>
                     </View>
