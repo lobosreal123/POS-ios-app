@@ -6,9 +6,13 @@ import {
   Pressable,
   ScrollView,
   Modal,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import * as Sharing from "expo-sharing";
+import * as DocumentPicker from "expo-document-picker";
+import * as FileSystem from "expo-file-system";
 import { usePOSStore } from "../state/posStore";
 import { InventoryItem, Accessory, CashierUser, iPhoneModels } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
@@ -51,6 +55,8 @@ export default function AdminScreen() {
   const deleteCashier = usePOSStore((s) => s.deleteCashier);
   const populateTestInventory = usePOSStore((s) => s.populateTestInventory);
   const setCurrency = usePOSStore((s) => s.setCurrency);
+  const exportBackup = usePOSStore((s) => s.exportBackup);
+  const importBackup = usePOSStore((s) => s.importBackup);
 
   // Inventory form state
   const [selectedModel, setSelectedModel] = useState("");
@@ -100,8 +106,9 @@ export default function AdminScreen() {
     setShowError(true);
   };
 
-  const handleLogin = () => {
-    if (verifyAdminPassword(passwordInput)) {
+  const handleLogin = async () => {
+    const isValid = await verifyAdminPassword(passwordInput);
+    if (isValid) {
       setIsAuthenticated(true);
       setPasswordInput("");
     } else {
@@ -361,7 +368,7 @@ export default function AdminScreen() {
     showErrorModal("App name updated successfully!");
   };
 
-  const handleChangePassword = () => {
+  const handleChangePassword = async () => {
     if (!oldPasswordInput.trim()) {
       showErrorModal("Please enter your current password");
       return;
@@ -375,7 +382,7 @@ export default function AdminScreen() {
       return;
     }
 
-    const success = changeAdminPassword(oldPasswordInput, newPasswordInput);
+    const success = await changeAdminPassword(oldPasswordInput, newPasswordInput);
     if (success) {
       setShowPasswordChange(false);
       setOldPasswordInput("");
@@ -399,9 +406,66 @@ export default function AdminScreen() {
     setShowPasswordConfirmModal(true);
   };
 
+  // Backup & Restore handlers
+  const handleExportBackup = async () => {
+    try {
+      const backupData = exportBackup();
+      const fileName = `my-iphone-shop-backup-${format(new Date(), "yyyy-MM-dd-HHmmss")}.json`;
+      const filePath = `${FileSystem.documentDirectory}${fileName}`;
+
+      await FileSystem.writeAsStringAsync(filePath, backupData, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (isAvailable) {
+        await Sharing.shareAsync(filePath, {
+          mimeType: "application/json",
+          dialogTitle: "Save Backup to iCloud Drive",
+        });
+        showErrorModal("Backup exported successfully! Save to iCloud Drive.");
+      } else {
+        showErrorModal("Backup created but sharing is not available on this device");
+      }
+    } catch (error) {
+      console.error("Error exporting backup:", error);
+      showErrorModal("Failed to export backup");
+    }
+  };
+
+  const handleImportBackup = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "application/json",
+        copyToCacheDirectory: true,
+      });
+
+      if (result.canceled) {
+        return;
+      }
+
+      const fileUri = result.assets[0].uri;
+      const fileContent = await FileSystem.readAsStringAsync(fileUri, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+
+      const success = importBackup(fileContent);
+
+      if (success) {
+        showErrorModal("Backup restored successfully! Your data has been imported.");
+      } else {
+        showErrorModal("Failed to restore backup. Invalid backup file.");
+      }
+    } catch (error) {
+      console.error("Error importing backup:", error);
+      showErrorModal("Failed to import backup");
+    }
+  };
+
   // Execute pending action after password confirmation
-  const executePendingAction = () => {
-    if (!verifyAdminPassword(passwordConfirmInput)) {
+  const executePendingAction = async () => {
+    const isValid = await verifyAdminPassword(passwordConfirmInput);
+    if (!isValid) {
       showErrorModal("Incorrect admin password");
       setPasswordConfirmInput("");
       return;
@@ -1334,6 +1398,57 @@ export default function AdminScreen() {
                     </Text>
                   </View>
                 )}
+              </View>
+
+              {/* Backup & Restore */}
+              <View className="bg-white rounded-2xl p-5 mb-4">
+                <Text className="text-lg font-bold text-gray-900 mb-3">Backup & Restore</Text>
+                <Text className="text-gray-600 text-sm mb-4">
+                  Export your data to iCloud Drive or restore from a backup file
+                </Text>
+
+                <View className="gap-3">
+                  <Pressable
+                    onPress={handleExportBackup}
+                    className="flex-row items-center justify-between p-4 bg-blue-50 rounded-xl border-2 border-blue-200"
+                  >
+                    <View className="flex-row items-center gap-3">
+                      <View className="w-10 h-10 bg-blue-600 rounded-full items-center justify-center">
+                        <Ionicons name="cloud-upload-outline" size={20} color="white" />
+                      </View>
+                      <View>
+                        <Text className="font-bold text-blue-900">Export Backup</Text>
+                        <Text className="text-blue-700 text-sm">Save to iCloud Drive</Text>
+                      </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color="#2563eb" />
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleImportBackup}
+                    className="flex-row items-center justify-between p-4 bg-green-50 rounded-xl border-2 border-green-200"
+                  >
+                    <View className="flex-row items-center gap-3">
+                      <View className="w-10 h-10 bg-green-600 rounded-full items-center justify-center">
+                        <Ionicons name="cloud-download-outline" size={20} color="white" />
+                      </View>
+                      <View>
+                        <Text className="font-bold text-green-900">Restore Backup</Text>
+                        <Text className="text-green-700 text-sm">Import from file</Text>
+                      </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color="#16a34a" />
+                  </Pressable>
+                </View>
+
+                <View className="mt-4 p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                  <View className="flex-row items-start gap-2">
+                    <Ionicons name="information-circle" size={20} color="#ca8a04" />
+                    <Text className="text-yellow-800 text-xs flex-1">
+                      Passwords are not included in backups for security. You will need to recreate cashier accounts after restoring.
+                    </Text>
+                  </View>
+                </View>
               </View>
 
               {/* App Info */}

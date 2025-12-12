@@ -37,7 +37,7 @@ export default function CashierLoginScreen() {
     setShowError(true);
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!username.trim()) {
       showErrorModal("Please enter username");
       return;
@@ -47,7 +47,7 @@ export default function CashierLoginScreen() {
       return;
     }
 
-    const cashier = verifyCashier(username.trim(), password.trim());
+    const cashier = await verifyCashier(username.trim(), password.trim());
 
     if (cashier) {
       setCurrentCashier(cashier);

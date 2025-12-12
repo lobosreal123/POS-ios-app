@@ -1,7 +1,25 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { MMKV } from "react-native-mmkv";
 import { Buyer, Sale, InventoryItem, Accessory, CashierUser } from "../types/pos";
+import { secureStorage } from "../utils/secureStorage";
+
+// Initialize MMKV storage instance
+const storage = new MMKV();
+
+// Create Zustand storage adapter for MMKV
+const mmkvStorage = {
+  setItem: (name: string, value: string) => {
+    return storage.set(name, value);
+  },
+  getItem: (name: string) => {
+    const value = storage.getString(name);
+    return value ?? null;
+  },
+  removeItem: (name: string) => {
+    return storage.delete(name);
+  },
+};
 
 export interface PendingCartItem {
   item: InventoryItem;
@@ -51,13 +69,13 @@ interface POSState {
   addCashier: (cashier: CashierUser) => void;
   updateCashier: (id: string, updates: Partial<CashierUser>) => void;
   deleteCashier: (id: string) => void;
-  verifyCashier: (username: string, password: string) => CashierUser | null;
+  verifyCashier: (username: string, password: string) => Promise<CashierUser | null>;
   setCurrentCashier: (cashier: CashierUser | null) => void;
 
   // Admin
-  verifyAdminPassword: (password: string) => boolean;
-  changeAdminPassword: (oldPassword: string, newPassword: string) => boolean;
-  setAdminPassword: (password: string) => void;
+  verifyAdminPassword: (password: string) => Promise<boolean>;
+  changeAdminPassword: (oldPassword: string, newPassword: string) => Promise<boolean>;
+  initializeAdminPassword: () => Promise<void>;
   setAppStoreName: (name: string) => void;
   setCurrency: (currency: "USD" | "GHS") => void;
 
@@ -70,6 +88,10 @@ interface POSState {
   getTodaysSales: () => Sale[];
   getTotalRevenue: () => number;
   getTodaysRevenue: () => number;
+
+  // Backup & Restore
+  exportBackup: () => string;
+  importBackup: (backupData: string) => boolean;
 
   // Test Data
   populateTestInventory: () => void;
@@ -84,7 +106,7 @@ export const usePOSStore = create<POSState>()(
       accessories: [],
       cashiers: [],
       adminPassword: "admin123",
-      appStoreName: "APPLE BAZAAR",
+      appStoreName: "MY IPHONE SHOP",
       currentCashier: null,
       currency: "USD",
       pendingCartItem: null,
@@ -186,23 +208,42 @@ export const usePOSStore = create<POSState>()(
       })),
 
       // Cashier actions
-      addCashier: (cashier) => set((state) => ({
-        cashiers: [cashier, ...state.cashiers]
-      })),
+      addCashier: async (cashier) => {
+        set((state) => ({
+          cashiers: [cashier, ...state.cashiers]
+        }));
+        // Store password securely
+        await secureStorage.setCashierPassword(cashier.username, cashier.password);
+      },
 
-      updateCashier: (id, updates) => set((state) => ({
-        cashiers: state.cashiers.map((c) =>
-          c.id === id ? { ...c, ...updates } : c
-        ),
-      })),
+      updateCashier: async (id, updates) => {
+        set((state) => ({
+          cashiers: state.cashiers.map((c) =>
+            c.id === id ? { ...c, ...updates } : c
+          ),
+        }));
+        // If password is updated, store it securely
+        if (updates.password && updates.username) {
+          await secureStorage.setCashierPassword(updates.username, updates.password);
+        }
+      },
 
-      deleteCashier: (id) => set((state) => ({
-        cashiers: state.cashiers.filter((c) => c.id !== id),
-      })),
+      deleteCashier: async (id) => {
+        const cashier = get().cashiers.find((c) => c.id === id);
+        if (cashier) {
+          await secureStorage.deleteCashierPassword(cashier.username);
+        }
+        set((state) => ({
+          cashiers: state.cashiers.filter((c) => c.id !== id),
+        }));
+      },
 
-      verifyCashier: (username, password) => {
+      verifyCashier: async (username, password) => {
+        const isPasswordValid = await secureStorage.verifyCashierPassword(username, password);
+        if (!isPasswordValid) return null;
+
         const cashier = get().cashiers.find(
-          (c) => c.username === username && c.password === password && c.isActive
+          (c) => c.username === username && c.isActive
         );
         return cashier || null;
       },
@@ -210,17 +251,33 @@ export const usePOSStore = create<POSState>()(
       setCurrentCashier: (cashier) => set({ currentCashier: cashier }),
 
       // Admin
-      verifyAdminPassword: (password) => password === get().adminPassword,
+      verifyAdminPassword: async (password) => {
+        const storedPassword = await secureStorage.getAdminPassword();
+        // Fallback to in-memory password if not in secure storage (first time migration)
+        if (!storedPassword) {
+          return password === get().adminPassword;
+        }
+        return password === storedPassword;
+      },
 
-      changeAdminPassword: (oldPassword, newPassword) => {
-        if (oldPassword === get().adminPassword) {
+      changeAdminPassword: async (oldPassword, newPassword) => {
+        const isValid = await get().verifyAdminPassword(oldPassword);
+        if (isValid) {
+          await secureStorage.setAdminPassword(newPassword);
           set({ adminPassword: newPassword });
           return true;
         }
         return false;
       },
 
-      setAdminPassword: (password) => set({ adminPassword: password }),
+      initializeAdminPassword: async () => {
+        const storedPassword = await secureStorage.getAdminPassword();
+        if (!storedPassword) {
+          // Migrate existing password to secure storage
+          const currentPassword = get().adminPassword;
+          await secureStorage.setAdminPassword(currentPassword);
+        }
+      },
 
       setAppStoreName: (name) => set({ appStoreName: name }),
 
@@ -245,6 +302,49 @@ export const usePOSStore = create<POSState>()(
         return get().sales
           .filter((s) => s.saleDate === today)
           .reduce((acc, s) => acc + (s.totalAmount || s.price), 0);
+      },
+
+      // Backup & Restore
+      exportBackup: () => {
+        const state = get();
+        const backupData = {
+          buyers: state.buyers,
+          sales: state.sales,
+          inventory: state.inventory,
+          accessories: state.accessories,
+          cashiers: state.cashiers.map((c) => ({ ...c, password: "" })), // Don't export passwords
+          appStoreName: state.appStoreName,
+          currency: state.currency,
+          exportDate: new Date().toISOString(),
+          version: "1.1.0",
+        };
+        return JSON.stringify(backupData, null, 2);
+      },
+
+      importBackup: (backupData: string) => {
+        try {
+          const data = JSON.parse(backupData);
+
+          // Validate backup data structure
+          if (!data.buyers || !data.sales || !data.inventory) {
+            return false;
+          }
+
+          // Import data (excluding passwords for security)
+          set({
+            buyers: data.buyers || [],
+            sales: data.sales || [],
+            inventory: data.inventory || [],
+            accessories: data.accessories || [],
+            appStoreName: data.appStoreName || "MY IPHONE SHOP",
+            currency: data.currency || "USD",
+          });
+
+          return true;
+        } catch (error) {
+          console.error("Error importing backup:", error);
+          return false;
+        }
       },
 
       // Test Data
@@ -318,7 +418,7 @@ export const usePOSStore = create<POSState>()(
     }),
     {
       name: "pos-storage",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => mmkvStorage),
       partialize: (state) => ({
         buyers: state.buyers,
         sales: state.sales,
