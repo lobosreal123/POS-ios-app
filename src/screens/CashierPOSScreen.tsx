@@ -58,6 +58,7 @@ export default function CashierPOSScreen() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [showError, setShowError] = useState(false);
+  const [messageType, setMessageType] = useState<"error" | "success">("error");
   const [showUnpaidPaymentModal, setShowUnpaidPaymentModal] = useState(false);
   const [selectedUnpaidSale, setSelectedUnpaidSale] = useState<Sale | null>(null);
   const [unpaidCashAmount, setUnpaidCashAmount] = useState("");
@@ -183,6 +184,13 @@ export default function CashierPOSScreen() {
 
   const showErrorModal = (message: string) => {
     setErrorMessage(message);
+    setMessageType("error");
+    setShowError(true);
+  };
+
+  const showSuccessMessage = (message: string) => {
+    setErrorMessage(message);
+    setMessageType("success");
     setShowError(true);
   };
 
@@ -745,7 +753,7 @@ export default function CashierPOSScreen() {
     setSelectedUnpaidSale(null);
     setUnpaidCashAmount("");
     setUnpaidMobileMoneyAmount("");
-    showErrorModal("Payment updated successfully!");
+    showSuccessMessage("Payment updated successfully!");
   };
 
   const handlePrintReceipt = async () => {
@@ -2134,7 +2142,7 @@ export default function CashierPOSScreen() {
         </View>
       </Modal>
 
-      {/* Error Modal */}
+      {/* Message Modal (Error/Success) */}
       <Modal
         visible={showError}
         transparent
@@ -2143,11 +2151,17 @@ export default function CashierPOSScreen() {
       >
         <View className="flex-1 bg-black/50 justify-center items-center px-6">
           <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
-            <View className="w-14 h-14 bg-blue-100 rounded-full items-center justify-center self-center mb-4">
-              <Ionicons name="information-circle" size={28} color="#2563eb" />
+            <View className={`w-14 h-14 rounded-full items-center justify-center self-center mb-4 ${
+              messageType === "success" ? "bg-green-100" : "bg-blue-100"
+            }`}>
+              <Ionicons
+                name={messageType === "success" ? "checkmark-circle" : "information-circle"}
+                size={28}
+                color={messageType === "success" ? "#16a34a" : "#2563eb"}
+              />
             </View>
             <Text className="text-xl font-bold text-gray-900 text-center mb-2">
-              {errorMessage.includes("successfully") ? "Success" : "Notice"}
+              {messageType === "success" ? "Success" : "Notice"}
             </Text>
             <Text className="text-gray-600 text-center mb-6">
               {errorMessage}

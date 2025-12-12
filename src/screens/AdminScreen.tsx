@@ -88,6 +88,7 @@ export default function AdminScreen() {
   // Error modal
   const [errorMessage, setErrorMessage] = useState("");
   const [showError, setShowError] = useState(false);
+  const [messageType, setMessageType] = useState<"error" | "success">("error");
 
   // App Name Settings
   const [editingAppName, setEditingAppName] = useState(false);
@@ -103,6 +104,13 @@ export default function AdminScreen() {
 
   const showErrorModal = (message: string) => {
     setErrorMessage(message);
+    setMessageType("error");
+    setShowError(true);
+  };
+
+  const showSuccessModal = (message: string) => {
+    setErrorMessage(message);
+    setMessageType("success");
     setShowError(true);
   };
 
@@ -271,7 +279,7 @@ export default function AdminScreen() {
     addInventoryItem(newItem);
     setShowAddModal(false);
     resetForms();
-    showErrorModal("Custom item added successfully!");
+    showSuccessModal("Custom item added successfully!");
   };
 
   // Render components below
@@ -355,7 +363,7 @@ export default function AdminScreen() {
       return;
     }
     populateTestInventory();
-    showErrorModal("Test data loaded successfully! Check inventory and accessories tabs.");
+    showSuccessModal("Test data loaded successfully! Check inventory and accessories tabs.");
   };
 
   const handleSaveAppName = () => {
@@ -365,7 +373,7 @@ export default function AdminScreen() {
     }
     setAppStoreName(tempAppName.trim());
     setEditingAppName(false);
-    showErrorModal("App name updated successfully!");
+    showSuccessModal("App name updated successfully!");
   };
 
   const handleChangePassword = async () => {
@@ -388,7 +396,7 @@ export default function AdminScreen() {
       setOldPasswordInput("");
       setNewPasswordInput("");
       setConfirmPasswordInput("");
-      showErrorModal("Password changed successfully!");
+      showSuccessModal("Password changed successfully!");
     } else {
       showErrorModal("Current password is incorrect");
     }
@@ -423,7 +431,7 @@ export default function AdminScreen() {
           mimeType: "application/json",
           dialogTitle: "Save Backup to iCloud Drive",
         });
-        showErrorModal("Backup exported successfully! Save to iCloud Drive.");
+        showSuccessModal("Backup exported successfully! Save to iCloud Drive.");
       } else {
         showErrorModal("Backup created but sharing is not available on this device");
       }
@@ -452,7 +460,7 @@ export default function AdminScreen() {
       const success = importBackup(fileContent);
 
       if (success) {
-        showErrorModal("Backup restored successfully! Your data has been imported.");
+        showSuccessModal("Backup restored successfully! Your data has been imported.");
       } else {
         showErrorModal("Failed to restore backup. Invalid backup file.");
       }
@@ -479,7 +487,7 @@ export default function AdminScreen() {
       accessories.forEach((item) => {
         updateAccessory(item.id, { quantity: 0 });
       });
-      showErrorModal("All inventory has been reset to zero!");
+      showSuccessModal("All inventory has been reset to zero!");
     } else if (pendingAction === "add10") {
       // Add 10 to each inventory item
       inventory.forEach((item) => {
@@ -488,7 +496,7 @@ export default function AdminScreen() {
       accessories.forEach((item) => {
         updateAccessory(item.id, { quantity: item.quantity + 10 });
       });
-      showErrorModal("Added 10 pieces to all inventory items!");
+      showSuccessModal("Added 10 pieces to all inventory items!");
     }
 
     setShowPasswordConfirmModal(false);
@@ -1879,7 +1887,7 @@ export default function AdminScreen() {
         </View>
       </Modal>
 
-      {/* Error Modal */}
+      {/* Message Modal (Error/Success) */}
       <Modal
         visible={showError}
         transparent
@@ -1888,11 +1896,17 @@ export default function AdminScreen() {
       >
         <View className="flex-1 bg-black/50 justify-center items-center px-6">
           <View className="bg-white rounded-2xl p-6 w-full max-w-sm">
-            <View className="w-14 h-14 bg-red-100 rounded-full items-center justify-center self-center mb-4">
-              <Ionicons name="alert-circle" size={28} color="#dc2626" />
+            <View className={`w-14 h-14 rounded-full items-center justify-center self-center mb-4 ${
+              messageType === "success" ? "bg-green-100" : "bg-red-100"
+            }`}>
+              <Ionicons
+                name={messageType === "success" ? "checkmark-circle" : "alert-circle"}
+                size={28}
+                color={messageType === "success" ? "#16a34a" : "#dc2626"}
+              />
             </View>
             <Text className="text-xl font-bold text-gray-900 text-center mb-2">
-              Error
+              {messageType === "success" ? "Success" : "Error"}
             </Text>
             <Text className="text-gray-600 text-center mb-6">
               {errorMessage}
