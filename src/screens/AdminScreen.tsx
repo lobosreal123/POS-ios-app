@@ -582,19 +582,22 @@ export default function AdminScreen() {
       {activeTab === "inventory" && (
         <View className="px-5 mt-2">
           <View className="flex-row gap-3">
-            <View className="flex-1 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-4">
+            <View className="flex-1">
               <LinearGradient
                 colors={["#f97316", "#ea580c"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={{ borderRadius: 16, padding: 16, flex: 1 }}
+                style={{ borderRadius: 20, padding: 20, flex: 1 }}
               >
-                <View className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center mb-3">
-                  <Ionicons name="cube" size={22} color="white" />
+                <View className="w-14 h-14 bg-white/20 rounded-2xl items-center justify-center mb-4">
+                  <Ionicons name="cube" size={32} color="white" />
                 </View>
-                <Text className="text-orange-100 text-sm font-medium">Total Items</Text>
-                <Text className="text-white text-2xl font-bold mt-1">
+                <Text className="text-orange-100 text-base font-medium">Total Items</Text>
+                <Text className="text-white text-4xl font-bold mt-2">
                   {inventory.reduce((acc, item) => acc + item.quantity, 0)}
+                </Text>
+                <Text className="text-orange-200/80 text-sm mt-1">
+                  {inventory.length} unique products
                 </Text>
               </LinearGradient>
             </View>
@@ -604,14 +607,17 @@ export default function AdminScreen() {
                 colors={["#10b981", "#059669"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={{ borderRadius: 16, padding: 16, flex: 1 }}
+                style={{ borderRadius: 20, padding: 20, flex: 1 }}
               >
-                <View className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center mb-3">
-                  <Ionicons name="cash" size={22} color="white" />
+                <View className="w-14 h-14 bg-white/20 rounded-2xl items-center justify-center mb-4">
+                  <Ionicons name="cash" size={32} color="white" />
                 </View>
-                <Text className="text-green-100 text-sm font-medium">Total Value</Text>
-                <Text className="text-white text-2xl font-bold mt-1">
+                <Text className="text-green-100 text-base font-medium">Total Value</Text>
+                <Text className="text-white text-4xl font-bold mt-2" numberOfLines={1} adjustsFontSizeToFit>
                   {formatCurrency(getTotalInventoryValue(), currency)}
+                </Text>
+                <Text className="text-green-200/80 text-sm mt-1">
+                  Inventory worth
                 </Text>
               </LinearGradient>
             </View>
