@@ -9,6 +9,13 @@ A complete Point of Sale system for iPhone retail management. Track buyers, devi
 
 ## Latest Updates - Version 1.1.0 (December 12, 2024)
 
+### 🗑️ Auto-Delete Zero Quantity Items
+- **Automatic Cleanup**: Inventory items with 0 quantity are automatically removed
+- **Applies to All Items**: Works for both inventory devices and accessories
+- **Real-Time Updates**: Items disappear from admin panel as soon as quantity reaches 0
+- **Cleaner Interface**: No need to manually delete out-of-stock items
+- **Inventory Management**: Keeps inventory list focused on available stock only
+
 ### 🏠 Home Screen Improvements
 - **Unpaid Orders Card**: Replaced "Total Sales" with prominent "Unpaid Orders" card
   - Shows real-time count of unpaid orders

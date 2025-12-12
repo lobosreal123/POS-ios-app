@@ -136,11 +136,15 @@ export const usePOSStore = create<POSState>()(
         inventory: [item, ...state.inventory]
       })),
 
-      updateInventoryItem: (id, updates) => set((state) => ({
-        inventory: state.inventory.map((i) =>
+      updateInventoryItem: (id, updates) => set((state) => {
+        const updatedInventory = state.inventory.map((i) =>
           i.id === id ? { ...i, ...updates, lastUpdated: new Date().toISOString() } : i
-        ),
-      })),
+        );
+        // Auto-delete items with 0 quantity
+        return {
+          inventory: updatedInventory.filter((i) => i.quantity > 0),
+        };
+      }),
 
       deleteInventoryItem: (id) => set((state) => ({
         inventory: state.inventory.filter((i) => i.id !== id),
@@ -167,11 +171,15 @@ export const usePOSStore = create<POSState>()(
         accessories: [accessory, ...state.accessories]
       })),
 
-      updateAccessory: (id, updates) => set((state) => ({
-        accessories: state.accessories.map((a) =>
+      updateAccessory: (id, updates) => set((state) => {
+        const updatedAccessories = state.accessories.map((a) =>
           a.id === id ? { ...a, ...updates, lastUpdated: new Date().toISOString() } : a
-        ),
-      })),
+        );
+        // Auto-delete accessories with 0 quantity
+        return {
+          accessories: updatedAccessories.filter((a) => a.quantity > 0),
+        };
+      }),
 
       deleteAccessory: (id) => set((state) => ({
         accessories: state.accessories.filter((a) => a.id !== id),
