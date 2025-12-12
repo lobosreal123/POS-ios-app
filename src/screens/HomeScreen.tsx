@@ -24,7 +24,6 @@ export default function HomeScreen() {
   const buyers = usePOSStore((s) => s.buyers);
   const getTodaysSales = usePOSStore((s) => s.getTodaysSales);
   const getTodaysRevenue = usePOSStore((s) => s.getTodaysRevenue);
-  const getTotalRevenue = usePOSStore((s) => s.getTotalRevenue);
   const getUnpaidSales = usePOSStore((s) => s.getUnpaidSales);
   const currency = usePOSStore((s) => s.currency);
   const inventory = usePOSStore((s) => s.inventory);
@@ -37,7 +36,6 @@ export default function HomeScreen() {
 
   const todaysSales = getTodaysSales();
   const todaysRevenue = getTodaysRevenue();
-  const totalRevenue = getTotalRevenue();
   const unpaidSales = getUnpaidSales();
 
   const recentSales = sales.slice(0, 6);
@@ -145,23 +143,28 @@ export default function HomeScreen() {
               </BlurView>
             </View>
 
-            {/* Total Sales Card - Glass Effect */}
-            <View className="flex-1 rounded-2xl overflow-hidden">
+            {/* Unpaid Orders Card - Glass Effect */}
+            <Pressable
+              className="flex-1 rounded-2xl overflow-hidden"
+              onPress={() => unpaidSales.length > 0 && navigation.navigate("UnpaidOrders")}
+            >
               <BlurView intensity={40} tint="dark" style={{ flex: 1, padding: 16, borderRadius: 16 }}>
-                <View className="w-10 h-10 bg-emerald-500/30 rounded-xl items-center justify-center mb-3">
-                  <Ionicons name="stats-chart" size={22} color="#34d399" />
+                <View className={`w-10 h-10 ${unpaidSales.length > 0 ? "bg-red-500/30" : "bg-emerald-500/30"} rounded-xl items-center justify-center mb-3`}>
+                  <Ionicons name={unpaidSales.length > 0 ? "alert-circle" : "checkmark-circle"} size={22} color={unpaidSales.length > 0 ? "#f87171" : "#34d399"} />
                 </View>
-                <Text style={{ fontFamily: "Inter_500Medium" }} className="text-emerald-300 text-sm">
-                  Total Sales
+                <Text style={{ fontFamily: "Inter_500Medium" }} className={unpaidSales.length > 0 ? "text-red-300 text-sm" : "text-emerald-300 text-sm"}>
+                  Unpaid Orders
                 </Text>
                 <Text style={{ fontFamily: "Inter_700Bold" }} className="text-white text-2xl mt-1">
-                  {sales.length}
+                  {unpaidSales.length}
                 </Text>
-                <Text style={{ fontFamily: "Inter_400Regular" }} className="text-emerald-200/70 text-xs mt-1">
-                  {formatCurrency(totalRevenue, currency)}
+                <Text style={{ fontFamily: "Inter_400Regular" }} className={unpaidSales.length > 0 ? "text-red-200/70 text-xs mt-1" : "text-emerald-200/70 text-xs mt-1"}>
+                  {unpaidSales.length > 0
+                    ? formatCurrency(unpaidSales.reduce((acc, sale) => acc + (sale.amountDue || sale.totalAmount || sale.price || 0), 0), currency) + " due"
+                    : "All paid"}
                 </Text>
               </BlurView>
-            </View>
+            </Pressable>
           </View>
 
           {/* Customers Card - Glass Effect */}

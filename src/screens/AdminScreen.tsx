@@ -13,8 +13,9 @@ import { usePOSStore } from "../state/posStore";
 import { InventoryItem, Accessory, CashierUser, iPhoneModels } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
 import { formatCurrency } from "../utils/currency";
+import { format } from "date-fns";
 
-type AdminTab = "inventory" | "accessories" | "users" | "custom" | "settings";
+type AdminTab = "inventory" | "accessories" | "users" | "custom" | "analytics" | "settings";
 
 export default function AdminScreen() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -35,6 +36,7 @@ export default function AdminScreen() {
   const cashiers = usePOSStore((s) => s.cashiers);
   const currency = usePOSStore((s) => s.currency);
   const appStoreName = usePOSStore((s) => s.appStoreName);
+  const sales = usePOSStore((s) => s.sales);
   const verifyAdminPassword = usePOSStore((s) => s.verifyAdminPassword);
   const changeAdminPassword = usePOSStore((s) => s.changeAdminPassword);
   const setAppStoreName = usePOSStore((s) => s.setAppStoreName);
@@ -275,6 +277,71 @@ export default function AdminScreen() {
     return accessories.reduce((acc, item) => acc + item.price * item.quantity, 0);
   };
 
+  // Analytics data
+  const getDailyRevenue = () => {
+    const dailyData: { [key: string]: number } = {};
+    sales
+      .filter((s) => s.paymentStatus === "paid")
+      .forEach((sale) => {
+        const date = sale.saleDate;
+        dailyData[date] = (dailyData[date] || 0) + (sale.totalAmount || sale.price || 0);
+      });
+    return Object.entries(dailyData)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-30)
+      .map(([date, revenue]) => ({
+        date: format(new Date(date), "MMM d"),
+        revenue,
+      }));
+  };
+
+  const getTopSellingDevices = () => {
+    const deviceCounts: { [key: string]: number } = {};
+    sales.forEach((sale) => {
+      if (sale.items && sale.items.length > 0) {
+        sale.items.forEach((item) => {
+          const key = item.name || item.details?.model || "Unknown";
+          deviceCounts[key] = (deviceCounts[key] || 0) + (item.quantity || 1);
+        });
+      } else {
+        const key = sale.deviceModel || "Unknown";
+        deviceCounts[key] = (deviceCounts[key] || 0) + 1;
+      }
+    });
+    return Object.entries(deviceCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([name, quantity]) => ({ name, quantity }));
+  };
+
+  const getTopCashiers = () => {
+    const cashierStats: { [key: string]: { sales: number; revenue: number } } = {};
+    sales
+      .filter((s) => s.paymentStatus === "paid")
+      .forEach((sale) => {
+        const cashier = sale.cashierName || "Unknown";
+        if (!cashierStats[cashier]) {
+          cashierStats[cashier] = { sales: 0, revenue: 0 };
+        }
+        cashierStats[cashier].sales += 1;
+        cashierStats[cashier].revenue += sale.totalAmount || sale.price || 0;
+      });
+    return Object.entries(cashierStats)
+      .map(([name, stats]) => ({ name, ...stats }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 10);
+  };
+
+  const getTotalRevenue = () => {
+    return sales
+      .filter((s) => s.paymentStatus === "paid")
+      .reduce((acc, sale) => acc + (sale.totalAmount || sale.price || 0), 0);
+  };
+
+  const getTotalSalesCount = () => {
+    return sales.filter((s) => s.paymentStatus === "paid").length;
+  };
+
   const handlePopulateTestData = () => {
     if (inventory.length > 0 || accessories.length > 0) {
       showErrorModal("Inventory or accessories already exist. This will replace all data. Clear first if needed.");
@@ -408,7 +475,7 @@ export default function AdminScreen() {
         <View>
           <Text className="text-3xl font-bold text-white">Admin Panel</Text>
           <Text className="text-base text-slate-400 mt-1">
-            {activeTab === "inventory" ? "Inventory Management" : activeTab === "accessories" ? "Accessories" : activeTab === "custom" ? "Custom Items" : activeTab === "users" ? "Cashier Users" : "Settings"}
+            {activeTab === "inventory" ? "Inventory Management" : activeTab === "accessories" ? "Accessories" : activeTab === "custom" ? "Custom Items" : activeTab === "users" ? "Cashier Users" : activeTab === "analytics" ? "Sales Analytics" : "Settings"}
           </Text>
         </View>
         <Pressable
@@ -477,6 +544,20 @@ export default function AdminScreen() {
                 }`}
               >
                 Custom Items
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setActiveTab("analytics")}
+              className={`py-2.5 px-4 rounded-lg items-center ${
+                activeTab === "analytics" ? "bg-slate-700" : ""
+              }`}
+            >
+              <Text
+                className={`font-semibold text-sm ${
+                  activeTab === "analytics" ? "text-white" : "text-slate-400"
+                }`}
+              >
+                Analytics
               </Text>
             </Pressable>
             <Pressable
@@ -889,6 +970,171 @@ export default function AdminScreen() {
                   </Text>
                 </View>
               )}
+            </View>
+          )}
+
+          {/* Analytics Tab */}
+          {activeTab === "analytics" && (
+            <View>
+              {/* Summary Stats */}
+              <View className="flex-row gap-3 mb-4">
+                <View className="flex-1">
+                  <LinearGradient
+                    colors={["#3b82f6", "#2563eb"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={{ borderRadius: 16, padding: 16 }}
+                  >
+                    <View className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center mb-3">
+                      <Ionicons name="receipt" size={22} color="white" />
+                    </View>
+                    <Text className="text-blue-100 text-sm font-medium">Total Sales</Text>
+                    <Text className="text-white text-2xl font-bold mt-1">
+                      {getTotalSalesCount()}
+                    </Text>
+                  </LinearGradient>
+                </View>
+
+                <View className="flex-1">
+                  <LinearGradient
+                    colors={["#10b981", "#059669"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={{ borderRadius: 16, padding: 16 }}
+                  >
+                    <View className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center mb-3">
+                      <Ionicons name="cash" size={22} color="white" />
+                    </View>
+                    <Text className="text-green-100 text-sm font-medium">Total Revenue</Text>
+                    <Text className="text-white text-2xl font-bold mt-1">
+                      {formatCurrency(getTotalRevenue(), currency)}
+                    </Text>
+                  </LinearGradient>
+                </View>
+              </View>
+
+              {/* Daily Revenue */}
+              <View className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-4 mb-4">
+                <View className="flex-row items-center mb-4">
+                  <View className="w-10 h-10 bg-blue-500/20 rounded-xl items-center justify-center">
+                    <Ionicons name="bar-chart" size={20} color="#60a5fa" />
+                  </View>
+                  <Text className="text-white font-bold text-lg ml-3">Daily Revenue (Last 30 Days)</Text>
+                </View>
+
+                {getDailyRevenue().length === 0 ? (
+                  <View className="items-center py-8">
+                    <Ionicons name="analytics-outline" size={48} color="#64748b" />
+                    <Text className="text-slate-400 mt-3 text-center">No sales data yet</Text>
+                  </View>
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View className="flex-row gap-2 items-end" style={{ minHeight: 120 }}>
+                      {getDailyRevenue().map((day, index) => {
+                        const maxRevenue = Math.max(...getDailyRevenue().map(d => d.revenue));
+                        const barHeight = maxRevenue > 0 ? (day.revenue / maxRevenue) * 80 : 0;
+                        return (
+                          <View key={index} className="items-center">
+                            <Text className="text-slate-400 text-xs mb-1">
+                              {formatCurrency(day.revenue, currency)}
+                            </Text>
+                            <View
+                              className="bg-blue-500 rounded-t-lg w-8"
+                              style={{ height: Math.max(barHeight, 4) }}
+                            />
+                            <Text className="text-slate-500 text-xs mt-2">{day.date}</Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </ScrollView>
+                )}
+              </View>
+
+              {/* Top Selling Devices */}
+              <View className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-4 mb-4">
+                <View className="flex-row items-center mb-4">
+                  <View className="w-10 h-10 bg-purple-500/20 rounded-xl items-center justify-center">
+                    <Ionicons name="phone-portrait" size={20} color="#a78bfa" />
+                  </View>
+                  <Text className="text-white font-bold text-lg ml-3">Top Selling Devices</Text>
+                </View>
+
+                {getTopSellingDevices().length === 0 ? (
+                  <View className="items-center py-8">
+                    <Ionicons name="phone-portrait-outline" size={48} color="#64748b" />
+                    <Text className="text-slate-400 mt-3 text-center">No device sales yet</Text>
+                  </View>
+                ) : (
+                  <View className="gap-2">
+                    {getTopSellingDevices().map((device, index) => (
+                      <View key={index} className="flex-row items-center justify-between py-2 border-b border-slate-700/30">
+                        <View className="flex-row items-center flex-1">
+                          <View className={`w-7 h-7 rounded-full items-center justify-center ${
+                            index === 0 ? "bg-yellow-500/20" : index === 1 ? "bg-slate-400/20" : index === 2 ? "bg-orange-500/20" : "bg-slate-700/50"
+                          }`}>
+                            <Text className={`font-bold text-sm ${
+                              index === 0 ? "text-yellow-400" : index === 1 ? "text-slate-300" : index === 2 ? "text-orange-400" : "text-slate-400"
+                            }`}>
+                              {index + 1}
+                            </Text>
+                          </View>
+                          <Text className="text-white font-medium ml-3 flex-1" numberOfLines={1}>
+                            {device.name}
+                          </Text>
+                        </View>
+                        <View className="bg-purple-500/20 px-3 py-1 rounded-lg">
+                          <Text className="text-purple-300 font-semibold">{device.quantity} sold</Text>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+
+              {/* Top Cashiers */}
+              <View className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-4">
+                <View className="flex-row items-center mb-4">
+                  <View className="w-10 h-10 bg-emerald-500/20 rounded-xl items-center justify-center">
+                    <Ionicons name="people" size={20} color="#34d399" />
+                  </View>
+                  <Text className="text-white font-bold text-lg ml-3">Top Cashiers</Text>
+                </View>
+
+                {getTopCashiers().length === 0 ? (
+                  <View className="items-center py-8">
+                    <Ionicons name="people-outline" size={48} color="#64748b" />
+                    <Text className="text-slate-400 mt-3 text-center">No cashier data yet</Text>
+                  </View>
+                ) : (
+                  <View className="gap-2">
+                    {getTopCashiers().map((cashier, index) => (
+                      <View key={index} className="flex-row items-center justify-between py-3 border-b border-slate-700/30">
+                        <View className="flex-row items-center flex-1">
+                          <View className={`w-10 h-10 rounded-full items-center justify-center ${
+                            index === 0 ? "bg-yellow-500/20" : index === 1 ? "bg-slate-400/20" : index === 2 ? "bg-orange-500/20" : "bg-slate-700/50"
+                          }`}>
+                            <Text className={`font-bold text-lg ${
+                              index === 0 ? "text-yellow-400" : index === 1 ? "text-slate-300" : index === 2 ? "text-orange-400" : "text-slate-400"
+                            }`}>
+                              {cashier.name.charAt(0).toUpperCase()}
+                            </Text>
+                          </View>
+                          <View className="ml-3 flex-1">
+                            <Text className="text-white font-medium" numberOfLines={1}>{cashier.name}</Text>
+                            <Text className="text-slate-400 text-sm">{cashier.sales} sales</Text>
+                          </View>
+                        </View>
+                        <View className="items-end">
+                          <Text className="text-emerald-400 font-bold">
+                            {formatCurrency(cashier.revenue, currency)}
+                          </Text>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
             </View>
           )}
 
