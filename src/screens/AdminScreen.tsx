@@ -8,6 +8,7 @@ import {
   Modal,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { usePOSStore } from "../state/posStore";
 import { InventoryItem, Accessory, CashierUser, iPhoneModels } from "../types/pos";
 import { v4 as uuidv4 } from "uuid";
@@ -21,9 +22,8 @@ export default function AdminScreen() {
   const [activeTab, setActiveTab] = useState<AdminTab>("inventory");
   const [showAddModal, setShowAddModal] = useState(false);
 
-  // ScrollView ref for scroll controls
-  const scrollViewRef = useRef<ScrollView>(null);
-  const [scrollEnabled, setScrollEnabled] = useState(true);
+  // ScrollView ref for inventory list
+  const inventoryScrollRef = useRef<ScrollView>(null);
 
   // Admin password confirmation modal
   const [showPasswordConfirmModal, setShowPasswordConfirmModal] = useState(false);
@@ -320,15 +320,6 @@ export default function AdminScreen() {
     }
   };
 
-  // Scroll control handlers
-  const scrollToTop = () => {
-    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
-  };
-
-  const scrollToBottom = () => {
-    scrollViewRef.current?.scrollToEnd({ animated: true });
-  };
-
   // Reset all inventory to zero (with password confirmation)
   const handleResetInventory = () => {
     setPendingAction("reset");
@@ -411,36 +402,36 @@ export default function AdminScreen() {
   }
 
   return (
-    <View className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-slate-900">
       {/* Header */}
       <View className="px-5 pt-12 pb-3 flex-row items-center justify-between">
         <View>
-          <Text className="text-3xl font-bold text-gray-900">Admin Panel</Text>
-          <Text className="text-base text-gray-500 mt-1">
-            {activeTab === "inventory" ? "Inventory Management" : activeTab === "accessories" ? "Accessories" : "Cashier Users"}
+          <Text className="text-3xl font-bold text-white">Admin Panel</Text>
+          <Text className="text-base text-slate-400 mt-1">
+            {activeTab === "inventory" ? "Inventory Management" : activeTab === "accessories" ? "Accessories" : activeTab === "custom" ? "Custom Items" : activeTab === "users" ? "Cashier Users" : "Settings"}
           </Text>
         </View>
         <Pressable
           onPress={handleLogout}
-          className="w-11 h-11 bg-red-50 rounded-full items-center justify-center"
+          className="w-11 h-11 bg-red-500/20 rounded-full items-center justify-center active:opacity-80"
         >
-          <Ionicons name="log-out-outline" size={22} color="#dc2626" />
+          <Ionicons name="log-out-outline" size={22} color="#ef4444" />
         </Pressable>
       </View>
 
       {/* Tabs */}
       <View className="px-5 mb-3">
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="flex-row gap-2 bg-gray-200 rounded-xl p-1">
+          <View className="flex-row gap-2 bg-slate-800/50 rounded-xl p-1">
             <Pressable
               onPress={() => setActiveTab("inventory")}
               className={`py-2.5 px-4 rounded-lg items-center ${
-                activeTab === "inventory" ? "bg-white" : ""
+                activeTab === "inventory" ? "bg-slate-700" : ""
               }`}
             >
               <Text
                 className={`font-semibold text-sm ${
-                  activeTab === "inventory" ? "text-gray-900" : "text-gray-500"
+                  activeTab === "inventory" ? "text-white" : "text-slate-400"
                 }`}
               >
                 Inventory
@@ -449,12 +440,12 @@ export default function AdminScreen() {
             <Pressable
               onPress={() => setActiveTab("accessories")}
               className={`py-2.5 px-4 rounded-lg items-center ${
-                activeTab === "accessories" ? "bg-white" : ""
+                activeTab === "accessories" ? "bg-slate-700" : ""
               }`}
             >
               <Text
                 className={`font-semibold text-sm ${
-                  activeTab === "accessories" ? "text-gray-900" : "text-gray-500"
+                  activeTab === "accessories" ? "text-white" : "text-slate-400"
                 }`}
               >
                 Accessories
@@ -463,12 +454,12 @@ export default function AdminScreen() {
             <Pressable
               onPress={() => setActiveTab("users")}
               className={`py-2.5 px-4 rounded-lg items-center ${
-                activeTab === "users" ? "bg-white" : ""
+                activeTab === "users" ? "bg-slate-700" : ""
               }`}
             >
               <Text
                 className={`font-semibold text-sm ${
-                  activeTab === "users" ? "text-gray-900" : "text-gray-500"
+                  activeTab === "users" ? "text-white" : "text-slate-400"
                 }`}
               >
                 Users ({cashiers.length}/20)
@@ -477,12 +468,12 @@ export default function AdminScreen() {
             <Pressable
               onPress={() => setActiveTab("custom")}
               className={`py-2.5 px-4 rounded-lg items-center ${
-                activeTab === "custom" ? "bg-white" : ""
+                activeTab === "custom" ? "bg-slate-700" : ""
               }`}
             >
               <Text
                 className={`font-semibold text-sm ${
-                  activeTab === "custom" ? "text-gray-900" : "text-gray-500"
+                  activeTab === "custom" ? "text-white" : "text-slate-400"
                 }`}
               >
                 Custom Items
@@ -491,12 +482,12 @@ export default function AdminScreen() {
             <Pressable
               onPress={() => setActiveTab("settings")}
               className={`py-2.5 px-4 rounded-lg items-center ${
-                activeTab === "settings" ? "bg-white" : ""
+                activeTab === "settings" ? "bg-slate-700" : ""
               }`}
             >
               <Text
                 className={`font-semibold text-sm ${
-                  activeTab === "settings" ? "text-gray-900" : "text-gray-500"
+                  activeTab === "settings" ? "text-white" : "text-slate-400"
                 }`}
               >
                 Settings
@@ -506,191 +497,210 @@ export default function AdminScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
-        ref={scrollViewRef}
-        className="flex-1"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
-        scrollEnabled={scrollEnabled}
-      >
-        {/* Stats */}
-        {activeTab === "inventory" && (
-          <View className="px-5 mt-2">
-            <View className="flex-row gap-3">
-              <View className="flex-1 bg-orange-600 rounded-2xl p-4">
-                <View className="w-10 h-10 bg-orange-500 rounded-xl items-center justify-center mb-3">
+      {/* Stats - Fixed at top */}
+      {activeTab === "inventory" && (
+        <View className="px-5 mt-2">
+          <View className="flex-row gap-3">
+            <View className="flex-1 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-4">
+              <LinearGradient
+                colors={["#f97316", "#ea580c"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ borderRadius: 16, padding: 16, flex: 1 }}
+              >
+                <View className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center mb-3">
                   <Ionicons name="cube" size={22} color="white" />
                 </View>
                 <Text className="text-orange-100 text-sm font-medium">Total Items</Text>
                 <Text className="text-white text-2xl font-bold mt-1">
                   {inventory.reduce((acc, item) => acc + item.quantity, 0)}
                 </Text>
-              </View>
+              </LinearGradient>
+            </View>
 
-              <View className="flex-1 bg-green-600 rounded-2xl p-4">
-                <View className="w-10 h-10 bg-green-500 rounded-xl items-center justify-center mb-3">
+            <View className="flex-1">
+              <LinearGradient
+                colors={["#10b981", "#059669"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ borderRadius: 16, padding: 16, flex: 1 }}
+              >
+                <View className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center mb-3">
                   <Ionicons name="cash" size={22} color="white" />
                 </View>
                 <Text className="text-green-100 text-sm font-medium">Total Value</Text>
                 <Text className="text-white text-2xl font-bold mt-1">
                   {formatCurrency(getTotalInventoryValue(), currency)}
                 </Text>
-              </View>
+              </LinearGradient>
             </View>
+          </View>
 
-            {/* Test Data Button */}
-            {inventory.length === 0 && (
-              <View className="mt-3">
-                <Pressable
-                  onPress={handlePopulateTestData}
-                  className="bg-blue-600 rounded-2xl p-4 flex-row items-center justify-center active:opacity-80"
+          {/* Test Data Button */}
+          {inventory.length === 0 && (
+            <View className="mt-3">
+              <Pressable
+                onPress={handlePopulateTestData}
+                className="rounded-2xl overflow-hidden active:opacity-90"
+              >
+                <LinearGradient
+                  colors={["#3b82f6", "#2563eb"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ padding: 16, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
                 >
                   <Ionicons name="flask" size={20} color="white" />
                   <Text className="text-white text-base font-semibold ml-2">
                     Load Test Data (10pcs each device)
                   </Text>
-                </Pressable>
-              </View>
-            )}
+                </LinearGradient>
+              </Pressable>
+            </View>
+          )}
 
-            {/* Scroll Controls & Inventory Actions */}
-            {inventory.length > 0 && (
-              <View className="mt-4 gap-3">
-                {/* Scroll Controls */}
-                <View className="flex-row gap-2">
-                  <Pressable
-                    onPress={() => setScrollEnabled(!scrollEnabled)}
-                    className={`flex-1 py-3 rounded-xl items-center flex-row justify-center ${
-                      scrollEnabled ? "bg-gray-200" : "bg-orange-600"
-                    }`}
-                  >
-                    <Ionicons
-                      name={scrollEnabled ? "lock-open" : "lock-closed"}
-                      size={18}
-                      color={scrollEnabled ? "#374151" : "white"}
-                    />
-                    <Text className={`ml-2 font-semibold ${scrollEnabled ? "text-gray-700" : "text-white"}`}>
-                      {scrollEnabled ? "Scroll On" : "Scroll Off"}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={scrollToTop}
-                    className="flex-1 py-3 bg-blue-600 rounded-xl items-center flex-row justify-center active:opacity-80"
-                  >
-                    <Ionicons name="arrow-up" size={18} color="white" />
-                    <Text className="text-white font-semibold ml-2">Top</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={scrollToBottom}
-                    className="flex-1 py-3 bg-blue-600 rounded-xl items-center flex-row justify-center active:opacity-80"
-                  >
-                    <Ionicons name="arrow-down" size={18} color="white" />
-                    <Text className="text-white font-semibold ml-2">Bottom</Text>
-                  </Pressable>
-                </View>
+          {/* Inventory Actions - Reset & Add 10 */}
+          {inventory.length > 0 && (
+            <View className="mt-3 flex-row gap-2">
+              <Pressable
+                onPress={handleResetInventory}
+                className="flex-1 rounded-xl overflow-hidden active:opacity-90"
+              >
+                <LinearGradient
+                  colors={["#dc2626", "#b91c1c"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ padding: 12, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
+                >
+                  <Ionicons name="refresh" size={18} color="white" />
+                  <Text className="text-white font-semibold ml-2">Reset to 0</Text>
+                </LinearGradient>
+              </Pressable>
+              <Pressable
+                onPress={handleAdd10ToAll}
+                className="flex-1 rounded-xl overflow-hidden active:opacity-90"
+              >
+                <LinearGradient
+                  colors={["#10b981", "#059669"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ padding: 12, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
+                >
+                  <Ionicons name="add-circle" size={18} color="white" />
+                  <Text className="text-white font-semibold ml-2">Add 10 Each</Text>
+                </LinearGradient>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      )}
 
-                {/* Inventory Actions - Reset & Add 10 */}
-                <View className="flex-row gap-2">
-                  <Pressable
-                    onPress={handleResetInventory}
-                    className="flex-1 py-3 bg-red-600 rounded-xl items-center flex-row justify-center active:opacity-80"
-                  >
-                    <Ionicons name="refresh" size={18} color="white" />
-                    <Text className="text-white font-semibold ml-2">Reset to 0</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={handleAdd10ToAll}
-                    className="flex-1 py-3 bg-emerald-600 rounded-xl items-center flex-row justify-center active:opacity-80"
-                  >
-                    <Ionicons name="add-circle" size={18} color="white" />
-                    <Text className="text-white font-semibold ml-2">Add 10 Each</Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
-          </View>
-        )}
-
+      {/* Add Button + Content Section - Scrollable */}
+      <ScrollView
+        className="flex-1 px-5"
+        showsVerticalScrollIndicator={true}
+        contentContainerStyle={{ paddingBottom: 100 }}
+      >
         {activeTab === "accessories" && (
-          <View className="px-5 mt-2">
+          <View className="mt-2">
             <View className="flex-row gap-3">
-              <View className="flex-1 bg-purple-600 rounded-2xl p-4">
-                <View className="w-10 h-10 bg-purple-500 rounded-xl items-center justify-center mb-3">
-                  <Ionicons name="hardware-chip" size={22} color="white" />
-                </View>
-                <Text className="text-purple-100 text-sm font-medium">Total Items</Text>
-                <Text className="text-white text-2xl font-bold mt-1">
-                  {accessories.reduce((acc, item) => acc + item.quantity, 0)}
-                </Text>
+              <View className="flex-1">
+                <LinearGradient
+                  colors={["#a855f7", "#9333ea"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ borderRadius: 16, padding: 16 }}
+                >
+                  <View className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center mb-3">
+                    <Ionicons name="hardware-chip" size={22} color="white" />
+                  </View>
+                  <Text className="text-purple-100 text-sm font-medium">Total Items</Text>
+                  <Text className="text-white text-2xl font-bold mt-1">
+                    {accessories.reduce((acc, item) => acc + item.quantity, 0)}
+                  </Text>
+                </LinearGradient>
               </View>
 
-              <View className="flex-1 bg-blue-600 rounded-2xl p-4">
-                <View className="w-10 h-10 bg-blue-500 rounded-xl items-center justify-center mb-3">
-                  <Ionicons name="cash" size={22} color="white" />
-                </View>
-                <Text className="text-blue-100 text-sm font-medium">Total Value</Text>
-                <Text className="text-white text-2xl font-bold mt-1">
-                  {formatCurrency(getTotalAccessoriesValue(), currency)}
-                </Text>
+              <View className="flex-1">
+                <LinearGradient
+                  colors={["#3b82f6", "#2563eb"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ borderRadius: 16, padding: 16 }}
+                >
+                  <View className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center mb-3">
+                    <Ionicons name="cash" size={22} color="white" />
+                  </View>
+                  <Text className="text-blue-100 text-sm font-medium">Total Value</Text>
+                  <Text className="text-white text-2xl font-bold mt-1">
+                    {formatCurrency(getTotalAccessoriesValue(), currency)}
+                  </Text>
+                </LinearGradient>
               </View>
             </View>
           </View>
         )}
 
         {/* Add Button */}
-        <View className="px-5 mt-5">
+        <View className="mt-5">
           <Pressable
             onPress={() => setShowAddModal(true)}
-            className="bg-gray-900 rounded-2xl p-4 flex-row items-center justify-center active:opacity-80"
+            className="rounded-2xl overflow-hidden active:opacity-90"
           >
-            <Ionicons name="add-circle" size={22} color="white" />
-            <Text className="text-white text-lg font-semibold ml-2">
-              {activeTab === "inventory" ? "Add Device" : activeTab === "accessories" ? "Add Accessory" : "Add Cashier User"}
-            </Text>
+            <LinearGradient
+              colors={["#1e293b", "#0f172a"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ padding: 16, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
+            >
+              <Ionicons name="add-circle" size={22} color="white" />
+              <Text className="text-white text-lg font-semibold ml-2">
+                {activeTab === "inventory" ? "Add Device" : activeTab === "accessories" ? "Add Accessory" : activeTab === "custom" ? "Add Custom Item" : "Add Cashier User"}
+              </Text>
+            </LinearGradient>
           </Pressable>
         </View>
 
         {/* Content */}
-        <View className="px-5 mt-5">
+        <View className="mt-5">
           {activeTab === "inventory" && (
             <>
-              <Text className="text-xl font-bold text-gray-900 mb-3">Current Inventory</Text>
+              <Text className="text-xl font-bold text-white mb-3">Current Inventory</Text>
 
               {inventory.length === 0 ? (
-                <View className="bg-white rounded-2xl p-8 items-center">
-                  <Ionicons name="cube-outline" size={48} color="#d1d5db" />
-                  <Text className="text-gray-400 mt-3 text-center">
+                <View className="bg-slate-800/50 rounded-2xl p-8 items-center border border-slate-700/50">
+                  <Ionicons name="cube-outline" size={48} color="#64748b" />
+                  <Text className="text-slate-400 mt-3 text-center">
                     No inventory items yet
                   </Text>
                 </View>
               ) : (
                 <View className="gap-3">
                   {inventory.map((item) => (
-                    <View key={item.id} className="bg-white rounded-2xl p-4 shadow-sm">
+                    <View key={item.id} className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-4">
                       <View className="flex-row items-start justify-between mb-3">
                         <View className="flex-1">
-                          <Text className="text-gray-900 font-bold text-lg">
+                          <Text className="text-white font-bold text-lg">
                             {item.model}
                           </Text>
-                          <Text className="text-gray-600 mt-1">
+                          <Text className="text-slate-400 mt-1">
                             {item.storage} • {item.color}
                           </Text>
                           <View
                             className={`self-start mt-2 px-2 py-1 rounded ${
                               item.condition === "New"
-                                ? "bg-green-100"
+                                ? "bg-green-500/20"
                                 : item.condition === "Refurbished"
-                                ? "bg-blue-100"
-                                : "bg-orange-100"
+                                ? "bg-blue-500/20"
+                                : "bg-orange-500/20"
                             }`}
                           >
                             <Text
                               className={`text-xs font-semibold ${
                                 item.condition === "New"
-                                  ? "text-green-700"
+                                  ? "text-green-400"
                                   : item.condition === "Refurbished"
-                                  ? "text-blue-700"
-                                  : "text-orange-700"
+                                  ? "text-blue-400"
+                                  : "text-orange-400"
                               }`}
                             >
                               {item.condition}
@@ -699,16 +709,16 @@ export default function AdminScreen() {
                         </View>
                         <Pressable
                           onPress={() => deleteInventoryItem(item.id)}
-                          className="p-2 bg-red-50 rounded-lg"
+                          className="p-2 bg-red-500/20 rounded-lg active:opacity-80"
                         >
-                          <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                          <Ionicons name="trash-outline" size={18} color="#ef4444" />
                         </Pressable>
                       </View>
 
-                      <View className="pt-3 border-t border-gray-100 flex-row items-center justify-between">
+                      <View className="pt-3 border-t border-slate-700/50 flex-row items-center justify-between">
                         <View>
-                          <Text className="text-gray-400 text-xs">PRICE</Text>
-                          <Text className="text-gray-900 font-bold text-lg mt-0.5">
+                          <Text className="text-slate-400 text-xs">PRICE</Text>
+                          <Text className="text-white font-bold text-lg mt-0.5">
                             {formatCurrency(item.price, currency)}
                           </Text>
                         </View>
@@ -721,13 +731,13 @@ export default function AdminScreen() {
                                 updateInventoryItem(item.id, { quantity: newQuantity });
                               }
                             }}
-                            className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                            className="w-9 h-9 bg-slate-700 rounded-lg items-center justify-center active:bg-slate-600"
                           >
-                            <Ionicons name="remove" size={20} color="#374151" />
+                            <Ionicons name="remove" size={20} color="white" />
                           </Pressable>
-                          <View className="px-4 py-2 bg-gray-100 rounded-lg min-w-16 items-center">
-                            <Text className="text-gray-400 text-xs">QTY</Text>
-                            <Text className="text-gray-900 font-bold text-xl">
+                          <View className="px-4 py-2 bg-slate-700 rounded-lg min-w-16 items-center">
+                            <Text className="text-slate-400 text-xs">QTY</Text>
+                            <Text className="text-white font-bold text-xl">
                               {item.quantity}
                             </Text>
                           </View>
@@ -735,9 +745,9 @@ export default function AdminScreen() {
                             onPress={() =>
                               updateInventoryItem(item.id, { quantity: item.quantity + 1 })
                             }
-                            className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                            className="w-9 h-9 bg-slate-700 rounded-lg items-center justify-center active:bg-slate-600"
                           >
-                            <Ionicons name="add" size={20} color="#374151" />
+                            <Ionicons name="add" size={20} color="white" />
                           </Pressable>
                         </View>
                       </View>
@@ -750,37 +760,37 @@ export default function AdminScreen() {
 
           {activeTab === "accessories" && (
             <>
-              <Text className="text-xl font-bold text-gray-900 mb-3">Accessories</Text>
+              <Text className="text-xl font-bold text-white mb-3">Accessories</Text>
 
               {accessories.length === 0 ? (
-                <View className="bg-white rounded-2xl p-8 items-center">
-                  <Ionicons name="hardware-chip-outline" size={48} color="#d1d5db" />
-                  <Text className="text-gray-400 mt-3 text-center">
+                <View className="bg-slate-800/50 rounded-2xl p-8 items-center border border-slate-700/50">
+                  <Ionicons name="hardware-chip-outline" size={48} color="#64748b" />
+                  <Text className="text-slate-400 mt-3 text-center">
                     No accessories yet
                   </Text>
                 </View>
               ) : (
                 <View className="gap-3">
                   {accessories.map((item) => (
-                    <View key={item.id} className="bg-white rounded-2xl p-4 shadow-sm">
+                    <View key={item.id} className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-4">
                       <View className="flex-row items-start justify-between mb-3">
                         <View className="flex-1">
-                          <Text className="text-gray-900 font-bold text-lg">
+                          <Text className="text-white font-bold text-lg">
                             {item.name}
                           </Text>
                         </View>
                         <Pressable
                           onPress={() => deleteAccessory(item.id)}
-                          className="p-2 bg-red-50 rounded-lg"
+                          className="p-2 bg-red-500/20 rounded-lg active:opacity-80"
                         >
-                          <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                          <Ionicons name="trash-outline" size={18} color="#ef4444" />
                         </Pressable>
                       </View>
 
-                      <View className="pt-3 border-t border-gray-100 flex-row items-center justify-between">
+                      <View className="pt-3 border-t border-slate-700/50 flex-row items-center justify-between">
                         <View>
-                          <Text className="text-gray-400 text-xs">PRICE</Text>
-                          <Text className="text-gray-900 font-bold text-lg mt-0.5">
+                          <Text className="text-slate-400 text-xs">PRICE</Text>
+                          <Text className="text-white font-bold text-lg mt-0.5">
                             {formatCurrency(item.price, currency)}
                           </Text>
                         </View>
@@ -793,13 +803,13 @@ export default function AdminScreen() {
                                 updateAccessory(item.id, { quantity: newQuantity });
                               }
                             }}
-                            className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                            className="w-9 h-9 bg-slate-700 rounded-lg items-center justify-center active:bg-slate-600"
                           >
-                            <Ionicons name="remove" size={20} color="#374151" />
+                            <Ionicons name="remove" size={20} color="white" />
                           </Pressable>
-                          <View className="px-4 py-2 bg-gray-100 rounded-lg min-w-16 items-center">
-                            <Text className="text-gray-400 text-xs">QTY</Text>
-                            <Text className="text-gray-900 font-bold text-xl">
+                          <View className="px-4 py-2 bg-slate-700 rounded-lg min-w-16 items-center">
+                            <Text className="text-slate-400 text-xs">QTY</Text>
+                            <Text className="text-white font-bold text-xl">
                               {item.quantity}
                             </Text>
                           </View>
@@ -807,9 +817,9 @@ export default function AdminScreen() {
                             onPress={() =>
                               updateAccessory(item.id, { quantity: item.quantity + 1 })
                             }
-                            className="w-9 h-9 bg-gray-100 rounded-lg items-center justify-center active:bg-gray-200"
+                            className="w-9 h-9 bg-slate-700 rounded-lg items-center justify-center active:bg-slate-600"
                           >
-                            <Ionicons name="add" size={20} color="#374151" />
+                            <Ionicons name="add" size={20} color="white" />
                           </Pressable>
                         </View>
                       </View>
